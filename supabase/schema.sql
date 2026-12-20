@@ -364,6 +364,18 @@ create policy rules_update on public.category_rules for update to authenticated
   );
 
 -- ---------------------------------------------------------------------
+-- Permissões das tabelas para o app (usuários logados)
+-- Projetos novos do Supabase não liberam as tabelas automaticamente.
+-- O RLS acima continua decidindo quais linhas cada pessoa vê.
+-- ---------------------------------------------------------------------
+grant usage on schema public to authenticated;
+grant select on public.families, public.profiles, public.family_invites,
+  public.categories, public.expenses, public.category_rules to authenticated;
+grant update (name) on public.families to authenticated;
+grant update (display_name) on public.profiles to authenticated;
+grant insert, update on public.categories, public.expenses, public.category_rules to authenticated;
+
+-- ---------------------------------------------------------------------
 -- Tempo real
 -- ---------------------------------------------------------------------
 do $$
