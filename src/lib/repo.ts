@@ -2,7 +2,7 @@ import { db } from './db';
 import { sync } from './sync';
 import { uuid } from './uuid';
 import { normalizeDescription } from './categorize/normalize';
-import type { Category, CategoryRule, CategorySource, Expense, PaymentMethod } from './types';
+import type { Category, CategoryRule, CategorySource, Expense, Income, IncomeKind, PaymentMethod } from './types';
 
 /**
  * Todas as gravações passam por aqui: salvam primeiro no aparelho (marcadas como pendentes)
@@ -56,6 +56,53 @@ export async function deleteExpense(id: string): Promise<void> {
   if (!current) return;
   const now = new Date().toISOString();
   await db.expenses.put({ ...current, deleted_at: now, updated_at: now, _pending: 1 });
+  void sync.syncNow();
+}
+
+export interface IncomeInput {
+  amount_cents: number;
+  description: string;
+  received_on: string;
+  received_by: string;
+  kind: IncomeKind;
+}
+
+export async function createIncome(familyId: string, userId: string, input: IncomeInput): Promise<Income> {
+  const now = new Date().toISOString();
+  const income: Income = {
+    id: uuid(),
+    family_id: familyId,
+    ...input,
+    description: input.description.trim(),
+    created_by: userId,
+    created_at: now,
+    updated_at: now,
+    deleted_at: null,
+    _pending: 1,
+  };
+  await db.incomes.put(income);
+  void sync.syncNow();
+  return income;
+}
+
+export async function updateIncome(id: string, input: IncomeInput): Promise<void> {
+  const current = await db.incomes.get(id);
+  if (!current) throw new Error('Entrada não encontrada.');
+  await db.incomes.put({
+    ...current,
+    ...input,
+    description: input.description.trim(),
+    updated_at: new Date().toISOString(),
+    _pending: 1,
+  });
+  void sync.syncNow();
+}
+
+export async function deleteIncome(id: string): Promise<void> {
+  const current = await db.incomes.get(id);
+  if (!current) return;
+  const now = new Date().toISOString();
+  await db.incomes.put({ ...current, deleted_at: now, updated_at: now, _pending: 1 });
   void sync.syncNow();
 }
 

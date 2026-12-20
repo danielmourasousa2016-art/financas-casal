@@ -3,18 +3,24 @@ import { Link } from 'react-router-dom';
 import { Layout } from '../components/Layout';
 import { EmptyState } from '../components/EmptyState';
 import { ExpenseRow } from '../components/ExpenseRow';
+import { IncomeRow } from '../components/IncomeRow';
 import { useFamily } from '../context/AuthContext';
-import { useCategories, useExpenses, useMembers } from '../lib/hooks';
+import { useCategories, useExpenses, useIncomes, useMembers } from '../lib/hooks';
 import { friendlyDay, monthName, periodRange, todayISO } from '../lib/dates';
 import { formatMoney, formatPercent } from '../lib/format';
-import { buildReport } from '../lib/report';
+import { buildReport, filterIncomes, sumCents } from '../lib/report';
 
 export default function HomePage() {
   const { familyId, profile } = useFamily();
   const expenses = useExpenses(familyId);
   const categories = useCategories(familyId, true);
   const members = useMembers(familyId);
+  const incomes = useIncomes(familyId);
   const today = todayISO();
+  const monthIncomes = useMemo(
+    () => (incomes ? filterIncomes(incomes, periodRange('este_mes', today)) : []),
+    [incomes, today],
+  );
 
   const report = useMemo(() => {
     if (!expenses) return null;
@@ -26,6 +32,10 @@ export default function HomePage() {
     );
   }, [expenses, categories, members, today]);
 
+  const incomeCents = sumCents(monthIncomes);
+  const expenseCents = report?.totalCents ?? 0;
+  const balanceCents = incomeCents - expenseCents;
+
   const latest = expenses?.slice(0, 10) ?? [];
   const catById = (id: string) => categories.find((c) => c.id === id);
   const memberById = (id: string) => members.find((m) => m.user_id === id);
@@ -33,18 +43,44 @@ export default function HomePage() {
   return (
     <Layout title={`Olá, ${profile.display_name}`}>
       <section className="card bg-gradient-to-br from-emerald-600 to-emerald-700 text-white ring-0 dark:from-emerald-700 dark:to-emerald-900">
-        <p className="text-sm opacity-90">Total de {monthName(today)}</p>
-        <p className="mt-1 text-4xl font-bold tabular-nums">{formatMoney(report?.totalCents ?? 0)}</p>
+        <p className="text-sm opacity-90">Saldo de {monthName(today)}</p>
+        <p className="mt-1 text-4xl font-bold tabular-nums">
+          {balanceCents < 0 ? '- ' : ''}
+          {formatMoney(Math.abs(balanceCents))}
+        </p>
+        <p className="mt-1 text-sm opacity-90">
+          {incomeCents === 0
+            ? 'Lance o salário e outras entradas para ver quanto sobra no mês.'
+            : balanceCents >= 0
+              ? 'É o que sobra depois dos gastos.'
+              : 'Os gastos passaram das entradas deste mês.'}
+        </p>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <Link to="/entradas" className="rounded-xl bg-white/15 p-2">
+            <span className="block text-xs opacity-90">Entradas ⬆</span>
+            <span className="block font-semibold tabular-nums">{formatMoney(incomeCents)}</span>
+          </Link>
+          <Link to="/historico" className="rounded-xl bg-white/15 p-2">
+            <span className="block text-xs opacity-90">Gastos ⬇</span>
+            <span className="block font-semibold tabular-nums">{formatMoney(expenseCents)}</span>
+          </Link>
+        </div>
         {report && report.previousTotalCents > 0 && (
-          <p className="mt-1 text-sm opacity-90">
-            Mês passado inteiro: {formatMoney(report.previousTotalCents)}
+          <p className="mt-2 text-sm opacity-90">
+            Gastos do mês passado inteiro: {formatMoney(report.previousTotalCents)}
           </p>
         )}
         {report && report.byPerson.length > 1 && (
-          <p className="mt-2 text-sm opacity-90">
-            {report.byPerson.map((p) => `${p.name}: ${formatMoney(p.totalCents)}`).join(' · ')}
+          <p className="mt-1 text-sm opacity-90">
+            Gastos por pessoa: {report.byPerson.map((p) => `${p.name} ${formatMoney(p.totalCents)}`).join(' · ')}
           </p>
         )}
+        <Link
+          to="/entrada/nova"
+          className="mt-3 flex min-h-11 w-full items-center justify-center rounded-xl bg-white font-semibold text-emerald-700 active:scale-[0.99] dark:bg-slate-100"
+        >
+          + Lançar entrada (salário, extra…)
+        </Link>
       </section>
 
       {report && report.byCategory.length > 0 && (
@@ -68,6 +104,20 @@ export default function HomePage() {
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {monthIncomes.length > 0 && (
+        <section className="mt-4">
+          <div className="flex items-center justify-between px-1">
+            <h2 className="font-semibold">Entradas do mês</h2>
+            <Link to="/entradas" className="text-sm font-medium text-emerald-700 dark:text-emerald-400">Ver todas</Link>
+          </div>
+          <div className="card mt-2 p-1">
+            {monthIncomes.slice(0, 3).map((i) => (
+              <IncomeRow key={i.id} income={i} member={memberById(i.received_by)} showDate={friendlyDay(i.received_on, today)} />
+            ))}
+          </div>
         </section>
       )}
 

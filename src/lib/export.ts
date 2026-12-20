@@ -1,7 +1,7 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { formatDate, formatMoney, formatMoneyPlain, formatPercent } from './format';
-import { paymentLabel } from './types';
+import { incomeKind, paymentLabel } from './types';
 import type { NamedRef, Report } from './report';
 
 /** CSV no padrão brasileiro (separador ";" e vírgula decimal), abre direto no Excel e no Google Planilhas. */
@@ -17,6 +17,22 @@ export function reportToCsv(report: Report, categories: NamedRef[], people: Name
     formatMoneyPlain(e.amount_cents),
   ]);
   rows.push(['', 'TOTAL', '', '', '', formatMoneyPlain(report.totalCents)]);
+  if (report.incomeCents !== null && report.balanceCents !== null) {
+    rows.push([]);
+    rows.push(['Data', 'Entrada', 'Tipo', 'Quem recebeu', '', 'Valor (R$)']);
+    for (const i of report.incomes) {
+      rows.push([
+        formatDate(i.received_on),
+        i.description,
+        incomeKind(i.kind).label,
+        people.find((p) => p.id === i.received_by)?.name ?? '',
+        '',
+        formatMoneyPlain(i.amount_cents),
+      ]);
+    }
+    rows.push(['', 'TOTAL DE ENTRADAS', '', '', '', formatMoneyPlain(report.incomeCents)]);
+    rows.push(['', 'SALDO (ENTRADAS - GASTOS)', '', '', '', formatMoneyPlain(report.balanceCents)]);
+  }
   // BOM para o Excel reconhecer os acentos.
   return '\uFEFF' + [header, ...rows].map((r) => r.map(esc).join(';')).join('\r\n');
 }
@@ -177,6 +193,29 @@ export function reportToPdf(report: Report, categories: NamedRef[], people: Name
     columnStyles: { 5: { halign: 'right' } },
     margin: { left: margin, right: margin },
   });
+
+  if (report.incomeCents !== null && report.balanceCents !== null && report.incomes.length) {
+    autoTable(doc, {
+      startY: next(),
+      head: [['Data', 'Entrada', 'Tipo', 'Quem recebeu', R('Valor')]],
+      body: report.incomes.map((i) => [
+        formatDate(i.received_on),
+        pdfSafe(i.description),
+        incomeKind(i.kind).label,
+        personName(i.received_by),
+        pdfSafe(formatMoney(i.amount_cents)),
+      ]),
+      foot: [
+        ['', 'Total de entradas', '', '', R(pdfSafe(formatMoney(report.incomeCents)))],
+        ['', 'Saldo (entradas - gastos)', '', '', R(pdfSafe(formatMoney(report.balanceCents)))],
+      ],
+      styles: { ...tableStyles, fontSize: 8 },
+      headStyles,
+      footStyles: { fillColor: [241, 245, 249], textColor: 20, fontStyle: 'bold' },
+      columnStyles: { 4: { halign: 'right' } },
+      margin: { left: margin, right: margin },
+    });
+  }
 
   // Rodapé com número da página
   const pages = doc.getNumberOfPages();
