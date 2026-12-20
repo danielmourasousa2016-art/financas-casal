@@ -1,0 +1,123 @@
+import { db } from './db';
+import { sync } from './sync';
+import { uuid } from './uuid';
+import { normalizeDescription } from './categorize/normalize';
+import type { Category, CategoryRule, CategorySource, Expense, PaymentMethod } from './types';
+
+/**
+ * Todas as gravações passam por aqui: salvam primeiro no aparelho (marcadas como pendentes)
+ * e depois pedem a sincronização. Assim o app funciona igual com ou sem internet.
+ */
+
+export interface ExpenseInput {
+  amount_cents: number;
+  description: string;
+  spent_on: string;
+  spent_by: string;
+  category_id: string;
+  payment_method: PaymentMethod | null;
+  category_source: CategorySource;
+}
+
+export async function createExpense(familyId: string, userId: string, input: ExpenseInput): Promise<Expense> {
+  const now = new Date().toISOString();
+  const expense: Expense = {
+    id: uuid(),
+    family_id: familyId,
+    ...input,
+    description: input.description.trim(),
+    created_by: userId,
+    created_at: now,
+    updated_at: now,
+    deleted_at: null,
+    _pending: 1,
+  };
+  await db.expenses.put(expense);
+  void sync.syncNow();
+  return expense;
+}
+
+export async function updateExpense(id: string, input: ExpenseInput): Promise<void> {
+  const current = await db.expenses.get(id);
+  if (!current) throw new Error('Gasto não encontrado.');
+  await db.expenses.put({
+    ...current,
+    ...input,
+    description: input.description.trim(),
+    updated_at: new Date().toISOString(),
+    _pending: 1,
+  });
+  void sync.syncNow();
+}
+
+/** Exclusão lógica: o gasto some das telas e o outro celular também fica sabendo. */
+export async function deleteExpense(id: string): Promise<void> {
+  const current = await db.expenses.get(id);
+  if (!current) return;
+  const now = new Date().toISOString();
+  await db.expenses.put({ ...current, deleted_at: now, updated_at: now, _pending: 1 });
+  void sync.syncNow();
+}
+
+/** Memoriza uma correção: "descrição parecida" -> categoria escolhida. */
+export async function learnCategory(familyId: string, description: string, categoryId: string): Promise<void> {
+  const pattern = normalizeDescription(description).pattern;
+  if (!pattern) return;
+  const existing = await db.rules.where('[family_id+pattern]').equals([familyId, pattern]).first();
+  const now = new Date().toISOString();
+  const rule: CategoryRule = existing
+    ? {
+        ...existing,
+        category_id: categoryId,
+        hits: existing.category_id === categoryId ? existing.hits + 1 : 1,
+        updated_at: now,
+        _pending: 1,
+      }
+    : { id: uuid(), family_id: familyId, pattern, category_id: categoryId, hits: 1, updated_at: now, _pending: 1 };
+  await db.rules.put(rule);
+  void sync.syncNow();
+}
+
+const PALETTE = ['#0ea5e9', '#f97316', '#84cc16', '#a855f7', '#14b8a6', '#f43f5e', '#eab308', '#6366f1'];
+
+export async function createCategory(familyId: string, name: string, icon: string): Promise<Category> {
+  const trimmed = name.trim();
+  await assertUniqueName(familyId, trimmed);
+  const all = await db.categories.where('family_id').equals(familyId).toArray();
+  const now = new Date().toISOString();
+  const category: Category = {
+    id: uuid(),
+    family_id: familyId,
+    name: trimmed,
+    icon: icon || '🏷️',
+    color: PALETTE[all.length % PALETTE.length],
+    slug: null,
+    sort_order: Math.max(0, ...all.map((c) => c.sort_order)) + 1,
+    archived_at: null,
+    updated_at: now,
+    _pending: 1,
+  };
+  await db.categories.put(category);
+  void sync.syncNow();
+  return category;
+}
+
+export async function updateCategory(id: string, patch: Partial<Pick<Category, 'name' | 'icon' | 'archived_at'>>) {
+  const current = await db.categories.get(id);
+  if (!current) throw new Error('Categoria não encontrada.');
+  if (patch.name !== undefined) {
+    patch.name = patch.name.trim();
+    await assertUniqueName(current.family_id, patch.name, id);
+  }
+  await db.categories.put({ ...current, ...patch, updated_at: new Date().toISOString(), _pending: 1 });
+  void sync.syncNow();
+}
+
+async function assertUniqueName(familyId: string, name: string, ignoreId?: string) {
+  if (!name) throw new Error('Digite um nome para a categoria.');
+  if (name.length > 40) throw new Error('Use no máximo 40 caracteres.');
+  const all = await db.categories.where('family_id').equals(familyId).toArray();
+  if (all.some((c) => c.id !== ignoreId && c.name.toLocaleLowerCase('pt-BR') === name.toLocaleLowerCase('pt-BR'))) {
+    throw new Error('Já existe uma categoria com esse nome.');
+  }
+}
