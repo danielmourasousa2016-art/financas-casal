@@ -218,8 +218,9 @@ begin
   return fid;
 end $$;
 
+-- pgcrypto fica no schema "extensions" no Supabase, por isso ele entra no search_path.
 create or replace function public.create_invite()
-returns text language plpgsql security definer set search_path = public as $$
+returns text language plpgsql security definer set search_path = public, extensions as $$
 declare
   fid uuid := public.my_family_id();
   alphabet text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; -- sem 0, O, 1, I
