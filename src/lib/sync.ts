@@ -175,6 +175,38 @@ class SyncEngine {
 
   private async pushTable(table: Table, rows: Row[]) {
     if (rows.length === 0) return;
+
+    // Gastos e entradas lançados pela outra pessoa: o "upsert" passaria pela regra de
+    // inserção (que exige created_by = quem envia) e seria recusado pelo Supabase.
+    // Para esses, envia como alteração (update) do registro que já existe.
+    if (table === 'expenses' || table === 'incomes') {
+      const { data: auth } = await supabase.auth.getSession();
+      const me = auth.session?.user.id;
+      const others = me ? rows.filter((r) => 'created_by' in r && r.created_by !== me) : [];
+      if (others.length) {
+        rows = rows.filter((r) => !others.includes(r));
+        let firstError: unknown = null;
+        for (const row of others) {
+          // family_id, created_by e created_at não mudam (o servidor também protege).
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+          const { family_id, created_by, created_at, ...changes } = toServer(row) as Record<string, unknown>;
+          const one = await supabase.from(table).update(changes).eq('id', row.id).select();
+          if (one.error) {
+            if (!one.error.code || isMissingTable(one.error)) throw one.error;
+            firstError ??= one.error;
+          } else await this.applyRemote(table, (one.data ?? []) as never[], [row]);
+        }
+        if (rows.length === 0) {
+          if (firstError) throw firstError;
+          return;
+        }
+        if (firstError) {
+          await this.pushTable(table, rows).catch(() => undefined);
+          throw firstError;
+        }
+      }
+    }
+
     const conflict = table === 'category_rules' ? 'family_id,pattern' : 'id';
     const send = (batch: Row[]) =>
       supabase.from(table).upsert(batch.map((r) => toServer(r)), { onConflict: conflict }).select();
