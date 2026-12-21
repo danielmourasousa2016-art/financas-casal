@@ -49,6 +49,36 @@ export interface Expense {
   _pending?: PendingFlag;
 }
 
+export type IncomeKind = 'salario' | 'extra' | 'beneficio' | 'rendimento' | 'outros';
+
+export interface Income {
+  id: string;
+  family_id: string;
+  amount_cents: number;
+  description: string;
+  /** Data em que o dinheiro entrou, no formato AAAA-MM-DD (fuso America/Sao_Paulo). */
+  received_on: string;
+  received_by: string;
+  kind: IncomeKind;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+  _pending?: PendingFlag;
+}
+
+export const INCOME_KINDS: { value: IncomeKind; label: string; icon: string }[] = [
+  { value: 'salario', label: 'Salário', icon: '💼' },
+  { value: 'extra', label: 'Renda extra', icon: '🛠️' },
+  { value: 'beneficio', label: 'Benefício', icon: '🎁' },
+  { value: 'rendimento', label: 'Rendimento', icon: '📈' },
+  { value: 'outros', label: 'Outros', icon: '💰' },
+];
+
+export function incomeKind(k: IncomeKind | null | undefined) {
+  return INCOME_KINDS.find((i) => i.value === k) ?? INCOME_KINDS[INCOME_KINDS.length - 1];
+}
+
 export interface CategoryRule {
   id: string;
   family_id: string;

@@ -1,6 +1,6 @@
 import { formatMoney, formatPercent } from './format';
 import { inRange, previousRange, type DateRange } from './dates';
-import type { Expense } from './types';
+import type { Expense, Income } from './types';
 
 export interface ReportFilters {
   range: DateRange;
@@ -48,6 +48,14 @@ export interface Report {
   byPerson: PersonLine[];
   top5: Expense[];
   expenses: Expense[];
+  /**
+   * Entradas do período (salário etc.). null quando não se aplica:
+   * entradas não foram informadas ou o relatório está filtrado por categoria de gasto.
+   */
+  incomeCents: number | null;
+  /** Entradas menos gastos no período; null nos mesmos casos de incomeCents. */
+  balanceCents: number | null;
+  incomes: Income[];
   summary: string[];
 }
 
@@ -62,7 +70,21 @@ export function filterExpenses(all: Expense[], range: DateRange, people: string[
   );
 }
 
-export function sumCents(list: Expense[]): number {
+/** Entradas válidas dentro do intervalo, opcionalmente só de algumas pessoas. */
+export function filterIncomes(all: Income[], range: DateRange, people: string[] = []): Income[] {
+  return all.filter(
+    (i) => !i.deleted_at && inRange(i.received_on, range) && (people.length === 0 || people.includes(i.received_by)),
+  );
+}
+
+/** Resumo do mês/período: entradas, gastos e saldo. */
+export function balance(expenses: Expense[], incomes: Income[], range: DateRange) {
+  const incomeCents = sumCents(filterIncomes(incomes, range));
+  const expenseCents = sumCents(filterExpenses(expenses, range, [], []));
+  return { incomeCents, expenseCents, balanceCents: incomeCents - expenseCents };
+}
+
+export function sumCents(list: { amount_cents: number }[]): number {
   return list.reduce((acc, e) => acc + e.amount_cents, 0);
 }
 
@@ -82,7 +104,14 @@ export function buildReport(
   filters: ReportFilters,
   categories: NamedRef[],
   people: NamedRef[],
+  allIncomes?: Income[],
 ): Report {
+  const withIncomes = allIncomes !== undefined && filters.categories.length === 0;
+  const incomes = withIncomes
+    ? [...filterIncomes(allIncomes, filters.range, filters.people)].sort((a, b) =>
+        a.received_on === b.received_on ? b.created_at.localeCompare(a.created_at) : b.received_on.localeCompare(a.received_on),
+      )
+    : [];
   const expenses = sortByDateDesc(filterExpenses(all, filters.range, filters.people, filters.categories));
   const prevRange = previousRange(filters.range);
   const previous = filterExpenses(all, prevRange, filters.people, filters.categories);
@@ -145,16 +174,30 @@ export function buildReport(
     byPerson,
     top5,
     expenses,
+    incomeCents: null,
+    balanceCents: null,
+    incomes,
     summary: [],
   };
+  if (withIncomes) {
+    report.incomeCents = sumCents(incomes);
+    report.balanceCents = report.incomeCents - totalCents;
+  }
   report.summary = buildSummary(report);
   return report;
 }
 
 /** Resumo curto em texto, em português. */
 export function buildSummary(r: Report): string[] {
-  if (r.count === 0) return ['Nenhum gasto encontrado neste período com os filtros escolhidos.'];
   const lines: string[] = [];
+  if (r.incomeCents !== null && r.balanceCents !== null && (r.incomeCents > 0 || r.count > 0)) {
+    const saldo =
+      r.balanceCents >= 0
+        ? `sobraram ${formatMoney(r.balanceCents)}`
+        : `faltaram ${formatMoney(Math.abs(r.balanceCents))} (gastaram mais do que entrou)`;
+    lines.push(`Entradas: ${formatMoney(r.incomeCents)}. Gastos: ${formatMoney(r.totalCents)}. Saldo: ${saldo}.`);
+  }
+  if (r.count === 0) return [...lines, 'Nenhum gasto encontrado neste período com os filtros escolhidos.'];
   lines.push(`Total gasto: ${formatMoney(r.totalCents)} em ${r.count} ${r.count === 1 ? 'lançamento' : 'lançamentos'}.`);
   const top = r.byCategory[0];
   if (top) {

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db';
 import { sync, type SyncState } from './sync';
-import type { Category, Expense, Family, Profile } from './types';
+import type { Category, Expense, Family, Income, Profile } from './types';
 
 const EMPTY: never[] = [];
 
@@ -45,6 +45,21 @@ export function useExpenses(familyId: string | null): Expense[] | undefined {
   }, [familyId]);
 }
 
+/** Todas as entradas (não excluídas) da família, da mais recente para a mais antiga. */
+export function useIncomes(familyId: string | null): Income[] | undefined {
+  return useLiveQuery(async () => {
+    if (!familyId) return [];
+    const all = await db.incomes.where('family_id').equals(familyId).toArray();
+    return all
+      .filter((e) => !e.deleted_at)
+      .sort((a, b) =>
+        a.received_on === b.received_on
+          ? b.created_at.localeCompare(a.created_at)
+          : b.received_on.localeCompare(a.received_on),
+      );
+  }, [familyId]);
+}
+
 export function useRules(familyId: string | null) {
   return (
     useLiveQuery(async () => (familyId ? db.rules.where('family_id').equals(familyId).toArray() : []), [familyId]) ??
@@ -54,7 +69,13 @@ export function useRules(familyId: string | null) {
 
 /** Quantos lançamentos ainda não foram enviados ao servidor. */
 export function usePendingCount(): number {
-  return useLiveQuery(async () => db.expenses.where('_pending').equals(1).count(), []) ?? 0;
+  return (
+    useLiveQuery(
+      async () =>
+        (await db.expenses.where('_pending').equals(1).count()) + (await db.incomes.where('_pending').equals(1).count()),
+      [],
+    ) ?? 0
+  );
 }
 
 export function useSyncState(): SyncState {

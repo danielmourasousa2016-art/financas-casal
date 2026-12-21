@@ -11,6 +11,8 @@ import ReportsPage from './pages/ReportsPage';
 import SettingsPage from './pages/SettingsPage';
 import CategoriesPage from './pages/CategoriesPage';
 import FamilyPage from './pages/FamilyPage';
+import IncomeFormPage from './pages/IncomeFormPage';
+import IncomesPage from './pages/IncomesPage';
 
 export default function App() {
   const { loading, session, profile } = useAuth();
@@ -49,6 +51,9 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/novo" element={<ExpenseFormPage />} />
           <Route path="/gasto/:id" element={<ExpenseFormPage />} />
+          <Route path="/entradas" element={<IncomesPage />} />
+          <Route path="/entrada/nova" element={<IncomeFormPage />} />
+          <Route path="/entrada/:id" element={<IncomeFormPage />} />
           <Route path="/historico" element={<HistoryPage />} />
           <Route path="/relatorios" element={<ReportsPage />} />
           <Route path="/ajustes" element={<SettingsPage />} />

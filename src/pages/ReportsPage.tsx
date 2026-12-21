@@ -6,7 +6,7 @@ import { Filters, type FilterValue } from '../components/Filters';
 import { IconShare } from '../components/Icons';
 import { useToast } from '../components/Toast';
 import { useFamily } from '../context/AuthContext';
-import { useCategories, useExpenses, useFamilyRow, useMembers } from '../lib/hooks';
+import { useCategories, useExpenses, useFamilyRow, useIncomes, useMembers } from '../lib/hooks';
 import { PERIOD_LABELS, periodRange, todayISO } from '../lib/dates';
 import { formatDate, formatMoney, formatPercent } from '../lib/format';
 import { buildReport, type Report } from '../lib/report';
@@ -17,6 +17,7 @@ const CategoryChart = lazy(() => import('../components/CategoryChart'));
 export default function ReportsPage() {
   const { familyId } = useFamily();
   const expenses = useExpenses(familyId);
+  const incomes = useIncomes(familyId);
   const categories = useCategories(familyId, true);
   const members = useMembers(familyId);
   const family = useFamilyRow(familyId);
@@ -46,6 +47,7 @@ export default function ReportsPage() {
         },
         catRefs,
         peopleRefs,
+        incomes ?? [],
       ),
     );
   }
@@ -76,6 +78,7 @@ export default function ReportsPage() {
   }
 
   const catById = (id: string) => categories.find((c) => c.id === id);
+  const hasIncome = (report?.incomeCents ?? 0) > 0;
 
   return (
     <Layout title="Relatórios">
@@ -90,6 +93,12 @@ export default function ReportsPage() {
         <EmptyState icon="📊" title="Escolha o período e toque em Gerar relatório">
           Você verá o total, a comparação com o período anterior, os gastos por categoria e por pessoa, e poderá exportar em PDF ou CSV.
         </EmptyState>
+      )}
+
+      {report && report.count === 0 && hasIncome && report.balanceCents !== null && (
+        <div className="mt-4 space-y-4">
+          <BalanceCard incomeCents={report.incomeCents ?? 0} expenseCents={0} balanceCents={report.balanceCents} />
+        </div>
       )}
 
       {report && report.count === 0 && (
@@ -119,6 +128,10 @@ export default function ReportsPage() {
               )}
             </p>
           </section>
+
+          {report.balanceCents !== null && (
+            <BalanceCard incomeCents={report.incomeCents ?? 0} expenseCents={report.totalCents} balanceCents={report.balanceCents} />
+          )}
 
           <section className="card">
             <h2 className="font-semibold">Resumo</h2>
@@ -215,5 +228,35 @@ export default function ReportsPage() {
         </div>
       )}
     </Layout>
+  );
+}
+
+function BalanceCard({ incomeCents, expenseCents, balanceCents }: { incomeCents: number; expenseCents: number; balanceCents: number }) {
+  return (
+    <section className="card">
+      <h2 className="font-semibold">Entradas e saldo</h2>
+      <dl className="mt-2 space-y-1">
+        <div className="flex justify-between">
+          <dt>Entradas</dt>
+          <dd className="tabular-nums text-emerald-700 dark:text-emerald-400">+ {formatMoney(incomeCents)}</dd>
+        </div>
+        <div className="flex justify-between">
+          <dt>Gastos</dt>
+          <dd className="tabular-nums text-red-600 dark:text-red-400">- {formatMoney(expenseCents)}</dd>
+        </div>
+        <div className="flex justify-between border-t border-slate-200 pt-1 font-semibold dark:border-slate-700">
+          <dt>Saldo</dt>
+          <dd className={`tabular-nums ${balanceCents < 0 ? 'text-red-600 dark:text-red-400' : 'text-emerald-700 dark:text-emerald-400'}`}>
+            {balanceCents < 0 ? '- ' : ''}
+            {formatMoney(Math.abs(balanceCents))}
+          </dd>
+        </div>
+      </dl>
+      {incomeCents === 0 && (
+        <p className="mt-2 text-sm text-slate-500">
+          Nenhuma entrada neste período. <Link to="/entrada/nova" className="font-medium text-emerald-700 dark:text-emerald-400">Lançar entrada</Link>
+        </p>
+      )}
+    </section>
   );
 }

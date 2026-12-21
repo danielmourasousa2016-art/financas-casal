@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { buildReport, filterExpenses, sumCents } from './report';
+import { balance, buildReport, filterExpenses, filterIncomes, sumCents } from './report';
 import { periodRange, previousRange } from './dates';
-import type { Expense } from './types';
+import type { Expense, Income } from './types';
 
 let n = 0;
 function exp(spent_on: string, amount_cents: number, category_id: string, spent_by = 'u1', extra: Partial<Expense> = {}): Expense {
@@ -137,5 +137,53 @@ describe('períodos', () => {
     expect(previousRange({ start: '2026-01-01', end: '2026-12-31' })).toEqual({ start: '2025-01-01', end: '2025-12-31' });
     // personalizado de 10 dias -> os 10 dias anteriores
     expect(previousRange({ start: '2026-12-11', end: '2026-12-20' })).toEqual({ start: '2026-12-01', end: '2026-12-10' });
+  });
+});
+
+describe('entradas e saldo', () => {
+  const inc = (received_on: string, amount_cents: number, received_by = 'u1', extra: Partial<Income> = {}): Income => ({
+    id: `i${received_on}${amount_cents}${received_by}`,
+    family_id: 'f',
+    amount_cents,
+    description: 'Salário',
+    received_on,
+    received_by,
+    kind: 'salario',
+    created_by: received_by,
+    created_at: `${received_on}T12:00:00Z`,
+    updated_at: `${received_on}T12:00:00Z`,
+    deleted_at: null,
+    ...extra,
+  });
+  const incomes = [
+    inc('2026-12-05', 500000, 'u1'),
+    inc('2026-12-10', 300000, 'u2'),
+    inc('2026-11-05', 450000, 'u1'),
+    inc('2026-12-11', 999900, 'u1', { deleted_at: '2026-12-12T00:00:00Z' }),
+  ];
+  const range = periodRange('este_mes', '2026-12-20');
+
+  it('soma só as entradas válidas do período', () => {
+    expect(sumCents(filterIncomes(incomes, range))).toBe(800000);
+    expect(sumCents(filterIncomes(incomes, range, ['u2']))).toBe(300000);
+  });
+
+  it('calcula o saldo no relatório', () => {
+    const r = buildReport(data, { range, people: [], categories: [] }, categories, people, incomes);
+    expect(r.incomeCents).toBe(800000);
+    expect(r.balanceCents).toBe(800000 - r.totalCents);
+    expect(r.summary[0]).toContain('Saldo');
+  });
+
+  it('não mostra saldo quando filtrado por categoria', () => {
+    const r = buildReport(data, { range, people: [], categories: ['mercado'] }, categories, people, incomes);
+    expect(r.incomeCents).toBeNull();
+    expect(r.balanceCents).toBeNull();
+  });
+
+  it('balance() devolve entradas, gastos e saldo', () => {
+    const b = balance(data, incomes, range);
+    expect(b.incomeCents).toBe(800000);
+    expect(b.balanceCents).toBe(b.incomeCents - b.expenseCents);
   });
 });
