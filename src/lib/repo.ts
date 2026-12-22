@@ -2,7 +2,8 @@ import { db } from './db';
 import { sync } from './sync';
 import { uuid } from './uuid';
 import { normalizeDescription } from './categorize/normalize';
-import type { Category, CategoryRule, CategorySource, Expense, Income, IncomeKind, PaymentMethod } from './types';
+import { billExpenseId } from './bills';
+import type { Category, CategoryRule, CategorySource, Expense, Income, IncomeKind, PaymentMethod, RecurringBill } from './types';
 
 /**
  * Todas as gravações passam por aqui: salvam primeiro no aparelho (marcadas como pendentes)
@@ -103,6 +104,79 @@ export async function deleteIncome(id: string): Promise<void> {
   if (!current) return;
   const now = new Date().toISOString();
   await db.incomes.put({ ...current, deleted_at: now, updated_at: now, _pending: 1 });
+  void sync.syncNow();
+}
+
+export type BillInput = Pick<
+  RecurringBill,
+  'description' | 'amount_cents' | 'due_day' | 'start_month' | 'category_id' | 'payment_method' | 'paid_by'
+>;
+
+export async function createBill(familyId: string, userId: string, input: BillInput): Promise<void> {
+  const now = new Date().toISOString();
+  await db.bills.put({
+    id: uuid(),
+    family_id: familyId,
+    ...input,
+    description: input.description.trim(),
+    skipped_months: [],
+    created_by: userId,
+    created_at: now,
+    updated_at: now,
+    deleted_at: null,
+    _pending: 1,
+  });
+  void sync.syncNow();
+}
+
+async function patchBill(id: string, patch: (bill: RecurringBill) => Partial<RecurringBill>): Promise<void> {
+  const current = await db.bills.get(id);
+  if (!current) throw new Error('Conta não encontrada.');
+  await db.bills.put({ ...current, ...patch(current), updated_at: new Date().toISOString(), _pending: 1 });
+  void sync.syncNow();
+}
+
+export function updateBill(id: string, input: BillInput): Promise<void> {
+  return patchBill(id, () => ({ ...input, description: input.description.trim() }));
+}
+
+/** Tira a conta da lista. Os gastos dos meses já pagos continuam no histórico. */
+export function deleteBill(id: string): Promise<void> {
+  return patchBill(id, () => ({ deleted_at: new Date().toISOString() }));
+}
+
+/** Pula (ou volta a cobrar) a conta em um mês. */
+export function setBillSkipped(id: string, month: string, skipped: boolean): Promise<void> {
+  return patchBill(id, (b) => ({
+    skipped_months: [...b.skipped_months.filter((m) => m !== month), ...(skipped ? [month] : [])],
+  }));
+}
+
+/** Paga a conta do mês: lança um gasto comum. Repetir para o mesmo mês nunca cria um segundo gasto. */
+export async function payBill(
+  bill: RecurringBill,
+  month: string,
+  userId: string,
+  input: { amount_cents: number; spent_on: string; spent_by: string },
+): Promise<void> {
+  const id = billExpenseId(bill.id, month);
+  const now = new Date().toISOString();
+  // Se já foi paga e desfeita antes, reaproveita o mesmo registro.
+  const previous = await db.expenses.get(id);
+  await db.expenses.put({
+    id,
+    family_id: bill.family_id,
+    description: bill.description,
+    category_id: bill.category_id,
+    payment_method: bill.payment_method,
+    category_source: 'manual',
+    ...input,
+    created_by: previous?.created_by ?? userId,
+    created_at: previous?.created_at ?? now,
+    updated_at: now,
+    deleted_at: null,
+    _pending: 1,
+  });
   void sync.syncNow();
 }
 

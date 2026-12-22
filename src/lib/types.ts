@@ -49,6 +49,28 @@ export interface Expense {
   _pending?: PendingFlag;
 }
 
+/** Conta que se repete todo mês. Ao ser paga, vira um gasto comum (veja bills.ts). */
+export interface RecurringBill {
+  id: string;
+  family_id: string;
+  description: string;
+  /** Valor previsto; o valor real é confirmado ao pagar. */
+  amount_cents: number;
+  due_day: number;
+  /** Primeiro mês da conta, AAAA-MM. */
+  start_month: string;
+  /** Meses (AAAA-MM) em que a conta não deve ser cobrada. */
+  skipped_months: string[];
+  category_id: string;
+  payment_method: PaymentMethod | null;
+  paid_by: string;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+  _pending?: PendingFlag;
+}
+
 export type IncomeKind = 'salario' | 'extra' | 'beneficio' | 'rendimento' | 'outros';
 
 export interface Income {

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db';
 import { sync, type SyncState } from './sync';
-import type { Category, Expense, Family, Income, Profile } from './types';
+import type { Category, Expense, Family, Income, Profile, RecurringBill } from './types';
 
 const EMPTY: never[] = [];
 
@@ -60,6 +60,15 @@ export function useIncomes(familyId: string | null): Income[] | undefined {
   }, [familyId]);
 }
 
+/** Contas recorrentes ativas da família. */
+export function useBills(familyId: string | null): RecurringBill[] | undefined {
+  return useLiveQuery(async () => {
+    if (!familyId) return [];
+    const all = await db.bills.where('family_id').equals(familyId).toArray();
+    return all.filter((b) => !b.deleted_at);
+  }, [familyId]);
+}
+
 export function useRules(familyId: string | null) {
   return (
     useLiveQuery(async () => (familyId ? db.rules.where('family_id').equals(familyId).toArray() : []), [familyId]) ??
@@ -72,7 +81,9 @@ export function usePendingCount(): number {
   return (
     useLiveQuery(
       async () =>
-        (await db.expenses.where('_pending').equals(1).count()) + (await db.incomes.where('_pending').equals(1).count()),
+        (await db.expenses.where('_pending').equals(1).count()) +
+        (await db.incomes.where('_pending').equals(1).count()) +
+        (await db.bills.where('_pending').equals(1).count()),
       [],
     ) ?? 0
   );

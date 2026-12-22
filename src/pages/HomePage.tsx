@@ -2,10 +2,12 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Layout } from '../components/Layout';
 import { EmptyState } from '../components/EmptyState';
+import { MonthForecast } from '../components/MonthForecast';
 import { ExpenseRow } from '../components/ExpenseRow';
 import { IncomeRow } from '../components/IncomeRow';
 import { useFamily } from '../context/AuthContext';
-import { useCategories, useExpenses, useIncomes, useMembers } from '../lib/hooks';
+import { dueLabel, openBills, openCents } from '../lib/bills';
+import { useBills, useCategories, useExpenses, useIncomes, useMembers } from '../lib/hooks';
 import { friendlyDay, monthName, periodRange, todayISO } from '../lib/dates';
 import { formatMoney, formatPercent } from '../lib/format';
 import { buildReport, filterIncomes, sumCents } from '../lib/report';
@@ -35,6 +37,9 @@ export default function HomePage() {
   const incomeCents = sumCents(monthIncomes);
   const expenseCents = report?.totalCents ?? 0;
   const balanceCents = incomeCents - expenseCents;
+
+  const bills = useBills(familyId);
+  const toPay = useMemo(() => (bills && expenses ? openBills(bills, expenses, today) : []), [bills, expenses, today]);
 
   const latest = expenses?.slice(0, 10) ?? [];
   const catById = (id: string) => categories.find((c) => c.id === id);
@@ -82,6 +87,30 @@ export default function HomePage() {
           + Lançar entrada (salário, extra…)
         </Link>
       </section>
+
+      {toPay.length > 0 && (
+        <section className="card mt-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-semibold">Contas a pagar</h2>
+            <Link to="/contas" className="text-sm font-medium text-emerald-700 dark:text-emerald-400">Ver contas</Link>
+          </div>
+          <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
+            {toPay.slice(0, 3).map((i) => (
+              <li key={i.bill.id + i.month} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{i.bill.description}</span>
+                  <span className={i.status === 'atrasada' ? 'text-red-600 dark:text-red-400' : 'text-slate-500 dark:text-slate-400'}>
+                    {dueLabel(i, today)}
+                  </span>
+                </span>
+                <span className="font-semibold tabular-nums">{formatMoney(i.bill.amount_cents)}</span>
+              </li>
+            ))}
+          </ul>
+          {toPay.length > 3 && <p className="pb-2 text-sm text-slate-500">e mais {toPay.length - 3}</p>}
+          <MonthForecast expenseCents={expenseCents} toPayCents={openCents(toPay)} incomeCents={incomeCents} />
+        </section>
+      )}
 
       {report && report.byCategory.length > 0 && (
         <section className="card mt-4">
