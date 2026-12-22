@@ -1,7 +1,11 @@
 import type { ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { SyncBadge } from './SyncBadge';
-import { IconBack, IconChart, IconHome, IconList, IconPlus, IconSettings } from './Icons';
+import { useAuth } from '../context/AuthContext';
+import { needsAttention, openBills } from '../lib/bills';
+import { todayISO } from '../lib/dates';
+import { useBills, useExpenses } from '../lib/hooks';
+import { IconBack, IconCalendar, IconChart, IconHome, IconList, IconPlus, IconSettings } from './Icons';
 
 interface Props {
   title: string;
@@ -25,6 +29,11 @@ export function Layout({ title, children, back, actions, hideNav }: Props) {
           <h1 className="flex-1 truncate text-lg font-bold">{title}</h1>
           {actions}
           <SyncBadge />
+          {!back && (
+            <Link to="/ajustes" className="btn-ghost -mr-1 min-h-10 px-2" aria-label="Ajustes">
+              <IconSettings />
+            </Link>
+          )}
         </div>
       </header>
       <main className={`flex-1 px-3 py-4 ${hideNav ? '' : 'pb-28'}`}>{children}</main>
@@ -33,7 +42,7 @@ export function Layout({ title, children, back, actions, hideNav }: Props) {
   );
 }
 
-function NavItem({ to, label, icon }: { to: string; label: string; icon: ReactNode }) {
+function NavItem({ to, label, icon, badge = 0 }: { to: string; label: string; icon: ReactNode; badge?: number }) {
   return (
     <NavLink
       to={to}
@@ -44,13 +53,29 @@ function NavItem({ to, label, icon }: { to: string; label: string; icon: ReactNo
         }`
       }
     >
-      {icon}
+      <span className="relative">
+        {icon}
+        {badge > 0 && (
+          <span
+            className="absolute -top-1 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[0.65rem] font-bold text-white"
+            aria-label={`${badge} para pagar logo`}
+          >
+            {badge}
+          </span>
+        )}
+      </span>
       {label}
     </NavLink>
   );
 }
 
 function BottomNav() {
+  const { familyId } = useAuth();
+  const bills = useBills(familyId);
+  const expenses = useExpenses(familyId);
+  const today = todayISO();
+  // Contas atrasadas ou que vencem em até 3 dias.
+  const urgent = bills && expenses ? openBills(bills, expenses, today).filter((i) => needsAttention(i, today)).length : 0;
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 pb-safe backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
       <div className="mx-auto flex max-w-xl items-stretch">
@@ -65,8 +90,8 @@ function BottomNav() {
             <IconPlus width={32} height={32} strokeWidth={2.5} />
           </Link>
         </div>
+        <NavItem to="/contas" label="Contas" icon={<IconCalendar />} badge={urgent} />
         <NavItem to="/relatorios" label="Relatórios" icon={<IconChart />} />
-        <NavItem to="/ajustes" label="Ajustes" icon={<IconSettings />} />
       </div>
     </nav>
   );

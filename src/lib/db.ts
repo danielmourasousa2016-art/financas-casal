@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { Category, CategoryRule, Expense, Family, Income, Profile } from './types';
+import type { Category, CategoryRule, Expense, Family, Income, Profile, RecurringBill } from './types';
 
 interface MetaRow {
   key: string;
@@ -13,6 +13,7 @@ interface MetaRow {
 export class LocalDB extends Dexie {
   expenses!: EntityTable<Expense, 'id'>;
   incomes!: EntityTable<Income, 'id'>;
+  bills!: EntityTable<RecurringBill, 'id'>;
   categories!: EntityTable<Category, 'id'>;
   rules!: EntityTable<CategoryRule, 'id'>;
   members!: EntityTable<Profile, 'user_id'>;
@@ -33,6 +34,10 @@ export class LocalDB extends Dexie {
     this.version(2).stores({
       incomes: 'id, family_id, received_on, _pending, [family_id+received_on]',
     });
+    // Versão 3: contas recorrentes (aluguel, internet etc.).
+    this.version(3).stores({
+      bills: 'id, family_id, _pending',
+    });
   }
 }
 
@@ -48,10 +53,11 @@ export async function setMeta(key: string, value: string): Promise<void> {
 
 /** Apaga todos os dados locais (usado ao sair da conta). */
 export async function clearLocalData(): Promise<void> {
-  await db.transaction('rw', [db.expenses, db.incomes, db.categories, db.rules, db.members, db.families, db.meta], async () => {
+  await db.transaction('rw', [db.expenses, db.incomes, db.bills, db.categories, db.rules, db.members, db.families, db.meta], async () => {
     await Promise.all([
       db.expenses.clear(),
       db.incomes.clear(),
+      db.bills.clear(),
       db.categories.clear(),
       db.rules.clear(),
       db.members.clear(),

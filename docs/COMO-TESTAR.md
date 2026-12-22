@@ -9,7 +9,7 @@ npm install
 npm test
 ```
 
-Resultado esperado: todos os testes passam (57 testes em 5 arquivos).
+Resultado esperado: todos os testes passam (70 testes em 6 arquivos).
 
 ---
 
@@ -57,3 +57,13 @@ Por que não duplica: cada gasto recebe um identificador criado no próprio celu
 3. Confira que o total é igual à soma da lista. No **Histórico**, o mesmo período mostra o mesmo total no topo.
 4. Toque em **PDF**: no celular abre o menu de compartilhar (WhatsApp, e-mail, Arquivos…). **Baixar PDF** salva o arquivo. Abra e confira.
 5. Toque em **CSV** e abra no Google Planilhas ou Excel: colunas separadas e valores com vírgula decimal.
+
+## Contas recorrentes
+
+Antes, rode `supabase/2026-12-contas-recorrentes.sql` no SQL Editor do Supabase.
+
+1. Em **Contas > + Nova**, cadastre "Internet", valor e dia do vencimento. Ela aparece em "A pagar" e entra no **Total previsto** (gastos lançados + contas a pagar), também no Início.
+2. Toque em **Paguei**, confira o valor e toque em **Lançar**. A conta vira um gasto comum e o total previsto continua igual (se o valor não mudou).
+3. **Desfazer** apaga esse gasto e a conta volta para "A pagar".
+4. Se a conta já foi lançada pelo **+**, toque em **Paguei > Já lancei: pular este mês** para não somar duas vezes.
+5. Avance um mês com **›**: as contas aparecem de novo.

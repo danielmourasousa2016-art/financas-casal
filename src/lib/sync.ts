@@ -2,7 +2,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { db, getMeta, setMeta } from './db';
 import { mergeRemote, toServer } from './merge';
-import type { Category, CategoryRule, Expense, Income, Profile } from './types';
+import type { Category, CategoryRule, Expense, Income, Profile, RecurringBill } from './types';
 
 type Listener = (s: SyncState) => void;
 
@@ -17,12 +17,21 @@ const EXPENSE_COLUMNS =
   'id, family_id, amount_cents, description, spent_on, spent_by, category_id, payment_method, category_source, created_by, created_at, updated_at, deleted_at, server_updated_at';
 const INCOME_COLUMNS =
   'id, family_id, amount_cents, description, received_on, received_by, kind, created_by, created_at, updated_at, deleted_at, server_updated_at';
+const BILL_COLUMNS =
+  'id, family_id, description, amount_cents, due_day, start_month, skipped_months, category_id, payment_method, paid_by, created_by, created_at, updated_at, deleted_at, server_updated_at';
 const PAGE = 1000;
 
-type Table = 'categories' | 'category_rules' | 'expenses' | 'incomes';
-type Row = Category | CategoryRule | Expense | Income;
+/** Tabelas criadas depois da primeira versão: podem ainda não existir no Supabase. */
+const NEW_TABLES = ['incomes', 'recurring_bills'] as const;
+type NewTable = (typeof NEW_TABLES)[number];
+type Table = 'categories' | 'category_rules' | 'expenses' | NewTable;
+type Row = Category | CategoryRule | Expense | Income | RecurringBill;
 
-/** A tabela ainda não foi criada no Supabase (o SQL das entradas não foi rodado). */
+function isNewTable(table: Table): table is NewTable {
+  return (NEW_TABLES as readonly string[]).includes(table);
+}
+
+/** A tabela ainda não foi criada no Supabase (o SQL dela não foi rodado). */
 function isMissingTable(error: unknown): boolean {
   const e = error as { code?: string; message?: string } | null;
   return e?.code === 'PGRST205' || e?.code === '42P01' || /could not find the table|does not exist/i.test(e?.message ?? '');
@@ -41,9 +50,9 @@ class SyncEngine {
   private again = false;
   private listeners = new Set<Listener>();
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
-  /** Se a tabela de entradas já existe no servidor (null = ainda não sabemos). */
-  private incomesReady: boolean | null = null;
-  private listeningIncomes = false;
+  /** Tabelas novas que já existem no servidor, e as que o tempo real está ouvindo. */
+  private ready = new Set<NewTable>();
+  private listening = new Set<NewTable>();
   private state: SyncState = {
     online: typeof navigator === 'undefined' ? true : navigator.onLine,
     syncing: false,
@@ -84,7 +93,7 @@ class SyncEngine {
     const previous = this.channel;
     this.channel = null;
     this.familyId = familyId;
-    this.incomesReady = null;
+    this.ready.clear();
     if (previous) await supabase.removeChannel(previous);
     this.state.lastSyncAt = (await getMeta(`lastSyncAt:${familyId}`)) ?? null;
     this.listen(familyId);
@@ -128,8 +137,8 @@ class SyncEngine {
     try {
       await this.push();
       await this.pull(familyId);
-      // A tabela de entradas apareceu depois que começamos a ouvir: passa a ouvir ela também.
-      if (this.incomesReady && !this.listeningIncomes && this.familyId === familyId && this.channel) {
+      // Uma tabela nova apareceu depois que começamos a ouvir: passa a ouvir ela também.
+      if ([...this.ready].some((t) => !this.listening.has(t)) && this.familyId === familyId && this.channel) {
         const old = this.channel;
         this.channel = null;
         await supabase.removeChannel(old);
@@ -158,13 +167,14 @@ class SyncEngine {
       ['category_rules', await db.rules.where('_pending').equals(1).toArray()],
       ['expenses', await db.expenses.where('_pending').equals(1).toArray()],
       ['incomes', await db.incomes.where('_pending').equals(1).toArray()],
+      ['recurring_bills', await db.bills.where('_pending').equals(1).toArray()],
     ] as const) {
       try {
         await this.pushTable(table, rows as Row[]);
       } catch (err) {
-        // Entradas ficam guardadas no aparelho até a tabela ser criada no Supabase.
-        if (table === 'incomes' && isMissingTable(err)) {
-          this.incomesReady = false;
+        // Os dados ficam guardados no aparelho até a tabela ser criada no Supabase.
+        if (isNewTable(table) && isMissingTable(err)) {
+          this.ready.delete(table);
           continue;
         }
         errors.push(err);
@@ -176,10 +186,10 @@ class SyncEngine {
   private async pushTable(table: Table, rows: Row[]) {
     if (rows.length === 0) return;
 
-    // Gastos e entradas lançados pela outra pessoa: o "upsert" passaria pela regra de
+    // Gastos, entradas e contas lançados pela outra pessoa: o "upsert" passaria pela regra de
     // inserção (que exige created_by = quem envia) e seria recusado pelo Supabase.
     // Para esses, envia como alteração (update) do registro que já existe.
-    if (table === 'expenses' || table === 'incomes') {
+    if (table === 'expenses' || isNewTable(table)) {
       const { data: auth } = await supabase.auth.getSession();
       const me = auth.session?.user.id;
       const others = me ? rows.filter((r) => 'created_by' in r && r.created_by !== me) : [];
@@ -248,52 +258,33 @@ class SyncEngine {
       if (family.data) await db.families.put(family.data);
     });
 
-    // Gastos: só o que mudou desde a última vez (por data do servidor).
-    const cursorKey = `expensesCursor:${familyId}`;
-    let cursor = (await getMeta(cursorKey)) ?? '1970-01-01T00:00:00Z';
-    for (;;) {
-      const { data, error } = await supabase
-        .from('expenses')
-        .select(EXPENSE_COLUMNS)
-        .eq('family_id', familyId)
-        .gt('server_updated_at', cursor)
-        .order('server_updated_at', { ascending: true })
-        .limit(PAGE);
-      if (error) throw error;
-      const rows = (data ?? []) as (Expense & { server_updated_at: string })[];
-      if (rows.length === 0) break;
-      await this.applyRemote('expenses', rows);
-      cursor = rows[rows.length - 1].server_updated_at;
-      await setMeta(cursorKey, cursor);
-      if (rows.length < PAGE) break;
-    }
-
-    await this.pullIncomes(familyId);
+    await this.pullChanges('expenses', EXPENSE_COLUMNS, `expensesCursor:${familyId}`, familyId);
+    await this.pullChanges('incomes', INCOME_COLUMNS, `incomesCursor:${familyId}`, familyId);
+    await this.pullChanges('recurring_bills', BILL_COLUMNS, `billsCursor:${familyId}`, familyId);
   }
 
-  /** Entradas: mesma lógica dos gastos. Se a tabela ainda não existir no servidor, apenas pula. */
-  private async pullIncomes(familyId: string) {
-    const cursorKey = `incomesCursor:${familyId}`;
+  /** Só o que mudou desde a última vez (por data do servidor). Tabela nova que ainda não existe é pulada. */
+  private async pullChanges(table: 'expenses' | NewTable, columns: string, cursorKey: string, familyId: string) {
     let cursor = (await getMeta(cursorKey)) ?? '1970-01-01T00:00:00Z';
     for (;;) {
       const { data, error } = await supabase
-        .from('incomes')
-        .select(INCOME_COLUMNS)
+        .from(table)
+        .select(columns)
         .eq('family_id', familyId)
         .gt('server_updated_at', cursor)
         .order('server_updated_at', { ascending: true })
         .limit(PAGE);
       if (error) {
-        if (isMissingTable(error)) {
-          this.incomesReady = false;
+        if (isNewTable(table) && isMissingTable(error)) {
+          this.ready.delete(table);
           return;
         }
         throw error;
       }
-      this.incomesReady = true;
-      const rows = (data ?? []) as (Income & { server_updated_at: string })[];
+      if (isNewTable(table)) this.ready.add(table);
+      const rows = (data ?? []) as unknown as (Row & { server_updated_at: string })[];
       if (rows.length === 0) break;
-      await this.applyRemote('incomes', rows);
+      await this.applyRemote(table, rows);
       cursor = rows[rows.length - 1].server_updated_at;
       await setMeta(cursorKey, cursor);
       if (rows.length < PAGE) break;
@@ -307,8 +298,13 @@ class SyncEngine {
     sentRows?: Row[],
   ) {
     if (remoteRows.length === 0) return;
-    const store =
-      table === 'expenses' ? db.expenses : table === 'incomes' ? db.incomes : table === 'categories' ? db.categories : db.rules;
+    const store = {
+      expenses: db.expenses,
+      incomes: db.incomes,
+      recurring_bills: db.bills,
+      categories: db.categories,
+      category_rules: db.rules,
+    }[table];
     await db.transaction('rw', store, async () => {
       for (const raw of remoteRows) {
         const remote = { ...raw } as Record<string, unknown>;
@@ -355,11 +351,11 @@ class SyncEngine {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles', filter }, (p) => {
         if (p.new && 'user_id' in p.new) void db.members.put(p.new as Profile);
       });
-    // Só ouve as entradas quando a tabela já existe; senão o tempo real inteiro falharia.
-    this.listeningIncomes = this.incomesReady === true;
-    if (this.listeningIncomes) {
-      channel = channel.on('postgres_changes', { event: '*', schema: 'public', table: 'incomes', filter }, (p) => {
-        if (p.new && 'id' in p.new) void this.applyRemote('incomes', [p.new as Income]);
+    // Só ouve as tabelas novas que já existem; senão o tempo real inteiro falharia.
+    this.listening = new Set(this.ready);
+    for (const table of this.listening) {
+      channel = channel.on('postgres_changes', { event: '*', schema: 'public', table, filter }, (p) => {
+        if (p.new && 'id' in p.new) void this.applyRemote(table, [p.new as Row]);
       });
     }
     channel
