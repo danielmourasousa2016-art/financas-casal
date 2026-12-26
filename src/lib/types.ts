@@ -1,4 +1,4 @@
-export type PaymentMethod = 'pix' | 'dinheiro' | 'debito' | 'credito';
+export type PaymentMethod = 'pix' | 'dinheiro' | 'debito' | 'credito' | 'va';
 
 export type CategorySource = 'regra_aprendida' | 'dicionario' | 'ia' | 'padrao' | 'manual';
 
@@ -116,6 +116,7 @@ export const PAYMENT_METHODS: { value: PaymentMethod; label: string }[] = [
   { value: 'dinheiro', label: 'Dinheiro' },
   { value: 'debito', label: 'Débito' },
   { value: 'credito', label: 'Crédito' },
+  { value: 'va', label: 'VA' },
 ];
 
 export function paymentLabel(p: PaymentMethod | null | undefined): string {
