@@ -61,7 +61,7 @@ create table if not exists public.expenses (
   spent_on        date not null,
   spent_by        uuid not null references auth.users(id),
   category_id     uuid not null references public.categories(id),
-  payment_method  text check (payment_method in ('pix', 'dinheiro', 'debito', 'credito')),
+  payment_method  text check (payment_method in ('pix', 'dinheiro', 'debito', 'credito', 'va')),
   category_source text not null default 'manual'
                   check (category_source in ('regra_aprendida', 'dicionario', 'ia', 'padrao', 'manual')),
   created_by      uuid not null references auth.users(id),
@@ -475,7 +475,7 @@ create table if not exists public.recurring_bills (
   start_month    text not null check (start_month ~ '^\d{4}-(0[1-9]|1[0-2])$'),   -- AAAA-MM
   skipped_months text[] not null default '{}',
   category_id    uuid not null references public.categories(id),
-  payment_method text check (payment_method in ('pix', 'dinheiro', 'debito', 'credito')),
+  payment_method text check (payment_method in ('pix', 'dinheiro', 'debito', 'credito', 'va')),
   paid_by        uuid not null references auth.users(id),
   created_by     uuid not null references auth.users(id),
   created_at     timestamptz not null default now(),
