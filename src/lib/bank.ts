@@ -72,6 +72,8 @@ export async function syncBank(): Promise<BankSyncResult> {
     const body = (await response.json().catch(() => null)) as { error?: string } | null;
     throw new Error(bankErrorMessage(body?.error ?? ''));
   }
+  // Sem resposta legível: ou o aparelho está sem internet, ou a função não existe com esse nome (ou não iniciou).
+  if (navigator.onLine) throw new Error('A função pluggy-sync não respondeu. Confira no Supabase se ela foi publicada com esse nome exato.');
   throw new Error('Sem conexão. Tente de novo quando a internet voltar.');
 }
 
