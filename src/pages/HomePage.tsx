@@ -9,16 +9,19 @@ import { useFamily } from '../context/AuthContext';
 import { dueLabel, openBills, openCents } from '../lib/bills';
 import { useBills, useCategories, useExpenses, useIncomes, useMembers } from '../lib/hooks';
 import { friendlyDay, monthName, periodRange, todayISO } from '../lib/dates';
+import { useBankInbox } from '../lib/useBankInbox';
 import { formatMoney, formatPercent } from '../lib/format';
 import { buildReport, filterIncomes, sumCents } from '../lib/report';
 
 export default function HomePage() {
-  const { familyId, profile } = useFamily();
+  const { familyId, userId, profile } = useFamily();
   const expenses = useExpenses(familyId);
   const categories = useCategories(familyId, true);
   const members = useMembers(familyId);
   const incomes = useIncomes(familyId);
   const today = todayISO();
+  const { items: bankItems } = useBankInbox(userId, expenses);
+  const toReview = bankItems?.filter((t) => t.kind === 'gasto').length ?? 0;
   const monthIncomes = useMemo(
     () => (incomes ? filterIncomes(incomes, periodRange('este_mes', today)) : []),
     [incomes, today],
@@ -87,6 +90,13 @@ export default function HomePage() {
           + Lançar entrada (salário, extra…)
         </Link>
       </section>
+
+      {toReview > 0 && (
+        <Link to="/banco" className="card mt-4 flex min-h-14 items-center justify-between">
+          <span className="font-medium">🏦 {toReview === 1 ? '1 pagamento' : `${toReview} pagamentos`} do banco para conferir</span>
+          <span className="text-slate-400">›</span>
+        </Link>
+      )}
 
       {toPay.length > 0 && (
         <section className="card mt-4">
