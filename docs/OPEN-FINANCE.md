@@ -20,3 +20,7 @@ Nunca coloque essas chaves na Vercel, no GitHub ou em mensagens.
 - Transferências entre contas próprias e pagamentos de fatura ficam separados.
 - Entradas de dinheiro e compras no cartão de crédito ainda não são importadas.
 - Uma pessoa por instalação: a segunda conta (outro CPF) exige uma próxima versão.
+
+## Nome de quem recebeu
+
+O app usa o nome que o banco envia. Quando vem só o CNPJ, a função consulta o nome público da empresa na BrasilAPI (envia apenas o CNPJ). CPF nunca é enviado, então Pix para pessoas pode ficar sem nome.

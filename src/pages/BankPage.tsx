@@ -35,6 +35,7 @@ export default function BankPage() {
       const r = await refresh();
       const parts = [r.added === 0 ? 'Nenhum pagamento novo.' : `${r.added} pagamento(s) novo(s).`];
       if (r.pix > 0) parts.push(`Nome de quem recebeu: veio em ${r.pixWithName} de ${r.pix} Pix.`);
+      if (r.pixDocumentOnly) parts.push(`Em ${r.pixDocumentOnly}, o banco mandou só o CPF ou CNPJ.`);
       if (r.updatedAt) parts.push(`Dados do banco de ${new Date(r.updatedAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}.`);
       if (r.needsAttention) parts.push('A conexão com o banco precisa ser renovada no Pluggy Passport.');
       setMessage({ text: parts.join(' '), error: r.needsAttention });

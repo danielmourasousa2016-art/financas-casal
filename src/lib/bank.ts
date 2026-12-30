@@ -24,6 +24,8 @@ export interface BankSyncResult {
   found: number;
   pix: number;
   pixWithName: number;
+  /** Pix em que o banco mandou o CPF ou CNPJ, mas não o nome. Falta na versão antiga da função. */
+  pixDocumentOnly?: number;
   updatedAt: string | null;
   needsAttention: boolean;
 }
