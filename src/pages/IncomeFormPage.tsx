@@ -87,7 +87,7 @@ export default function IncomeFormPage() {
   return (
     <Layout title={editing ? 'Editar entrada' : 'Nova entrada'} back hideNav>
       <form onSubmit={save} className="space-y-5 pb-24" noValidate>
-        <div className="card ring-emerald-200 dark:ring-emerald-900">
+        <div className="card py-6">
           <p className="text-center text-sm font-medium text-emerald-700 dark:text-emerald-400">Dinheiro que entrou</p>
           <MoneyInput cents={cents} onChange={setCents} autoFocus={!editing} />
         </div>
@@ -144,8 +144,8 @@ export default function IncomeFormPage() {
           </button>
         )}
 
-        <div className="fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-slate-50/95 p-3 pb-safe dark:border-slate-800 dark:bg-slate-950/95">
-          <div className="mx-auto max-w-xl pb-1">
+        <div className="fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[#f4f6f5] from-70% to-transparent px-4 pt-6 pb-safe dark:from-[#0b1110]">
+          <div className="mx-auto max-w-xl pb-4">
             <button type="submit" className="btn-primary w-full text-lg" disabled={saving}>
               {saving ? 'Salvando…' : editing ? 'Salvar alterações' : 'Salvar entrada'}
             </button>

@@ -207,7 +207,7 @@ export default function ReportsPage() {
 
           <section className="card p-2">
             <h2 className="px-2 pt-2 font-semibold">Todos os lançamentos ({report.count})</h2>
-            <ul className="mt-1 divide-y divide-slate-100 dark:divide-slate-800">
+            <ul className="mt-1 divide-y divide-slate-100 dark:divide-white/5">
               {report.expenses.map((e) => (
                 <li key={e.id}>
                   <Link to={`/gasto/${e.id}`} className="flex justify-between gap-3 px-2 py-2.5 text-sm">

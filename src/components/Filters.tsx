@@ -20,7 +20,7 @@ export function Filters({ value, onChange, members, categories, periods = ['este
   const set = (patch: Partial<FilterValue>) => onChange({ ...value, ...patch });
   return (
     <div className="space-y-3">
-      <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1" role="group" aria-label="Período">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" role="group" aria-label="Período">
         {periods.map((p) => (
           <button key={p} type="button" className={`${value.period === p ? 'chip-on' : 'chip-off'} shrink-0`} onClick={() => set({ period: p })}>
             {PERIOD_LABELS[p]}
@@ -40,18 +40,24 @@ export function Filters({ value, onChange, members, categories, periods = ['este
         </div>
       )}
       <div className="grid grid-cols-2 gap-2">
-        <select className="input" value={value.person} onChange={(e) => set({ person: e.target.value })} aria-label="Pessoa">
-          <option value="">Todas as pessoas</option>
+        <div>
+        <label className="label mb-1" htmlFor="filtro-pessoa">Pessoa</label>
+        <select id="filtro-pessoa" className="input truncate" value={value.person} onChange={(e) => set({ person: e.target.value })}>
+          <option value="">Todas</option>
           {members.map((m) => (
             <option key={m.user_id} value={m.user_id}>{m.display_name}</option>
           ))}
         </select>
-        <select className="input" value={value.category} onChange={(e) => set({ category: e.target.value })} aria-label="Categoria">
-          <option value="">Todas as categorias</option>
+        </div>
+        <div>
+        <label className="label mb-1" htmlFor="filtro-categoria">Categoria</label>
+        <select id="filtro-categoria" className="input truncate" value={value.category} onChange={(e) => set({ category: e.target.value })}>
+          <option value="">Todas</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>{c.icon} {c.name}{c.archived_at ? ' (arquivada)' : ''}</option>
           ))}
         </select>
+        </div>
       </div>
     </div>
   );

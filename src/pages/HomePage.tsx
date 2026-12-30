@@ -1,7 +1,8 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Layout } from '../components/Layout';
 import { EmptyState } from '../components/EmptyState';
+import { IconArrowDown, IconArrowUp, IconBank, IconPlus } from '../components/Icons';
 import { MonthForecast } from '../components/MonthForecast';
 import { ExpenseRow } from '../components/ExpenseRow';
 import { IncomeRow } from '../components/IncomeRow';
@@ -12,6 +13,8 @@ import { friendlyDay, monthName, periodRange, todayISO } from '../lib/dates';
 import { useBankInbox } from '../lib/useBankInbox';
 import { formatMoney, formatPercent } from '../lib/format';
 import { buildReport, filterIncomes, sumCents } from '../lib/report';
+
+const PERSON_COLORS = ['bg-emerald-600 dark:bg-emerald-400', 'bg-amber-500 dark:bg-amber-400', 'bg-sky-600 dark:bg-sky-400'];
 
 export default function HomePage() {
   const { familyId, userId, profile } = useFamily();
@@ -50,61 +53,74 @@ export default function HomePage() {
 
   return (
     <Layout title={`Olá, ${profile.display_name}`}>
-      <section className="card bg-gradient-to-br from-emerald-600 to-emerald-700 text-white ring-0 dark:from-emerald-700 dark:to-emerald-900">
-        <p className="text-sm opacity-90">Saldo de {monthName(today)}</p>
-        <p className="mt-1 text-4xl font-bold tabular-nums">
+      <section className="hero rounded-[1.75rem] p-5 text-white shadow-xl shadow-emerald-950/20 dark:shadow-none">
+        <p className="text-sm text-emerald-50/85">Saldo de {monthName(today)}</p>
+        <p className="mt-1 text-[2.6rem] leading-tight font-bold tracking-tight tabular-nums">
           {balanceCents < 0 ? '- ' : ''}
           {formatMoney(Math.abs(balanceCents))}
         </p>
-        <p className="mt-1 text-sm opacity-90">
+        <p className="text-sm text-emerald-50/85">
           {incomeCents === 0
             ? 'Lance o salário e outras entradas para ver quanto sobra no mês.'
             : balanceCents >= 0
               ? 'É o que sobra depois dos gastos.'
               : 'Os gastos passaram das entradas deste mês.'}
         </p>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <Link to="/entradas" className="rounded-xl bg-white/15 p-2">
-            <span className="block text-xs opacity-90">Entradas ⬆</span>
-            <span className="block font-semibold tabular-nums">{formatMoney(incomeCents)}</span>
+        <div className="mt-5 grid grid-cols-2 gap-2">
+          <Link to="/entradas" className="rounded-2xl bg-white/12 p-3 active:bg-white/20">
+            <span className="flex items-center gap-1 text-xs text-emerald-50/85"><IconArrowUp width={14} height={14} /> Entradas</span>
+            <span className="mt-0.5 block font-semibold tabular-nums">{formatMoney(incomeCents)}</span>
           </Link>
-          <Link to="/historico" className="rounded-xl bg-white/15 p-2">
-            <span className="block text-xs opacity-90">Gastos ⬇</span>
-            <span className="block font-semibold tabular-nums">{formatMoney(expenseCents)}</span>
+          <Link to="/historico" className="rounded-2xl bg-white/12 p-3 active:bg-white/20">
+            <span className="flex items-center gap-1 text-xs text-emerald-50/85"><IconArrowDown width={14} height={14} /> Gastos</span>
+            <span className="mt-0.5 block font-semibold tabular-nums">{formatMoney(expenseCents)}</span>
           </Link>
         </div>
-        {report && report.previousTotalCents > 0 && (
-          <p className="mt-2 text-sm opacity-90">
-            Gastos do mês passado inteiro: {formatMoney(report.previousTotalCents)}
-          </p>
-        )}
-        {report && report.byPerson.length > 1 && (
-          <p className="mt-1 text-sm opacity-90">
-            Gastos por pessoa: {report.byPerson.map((p) => `${p.name} ${formatMoney(p.totalCents)}`).join(' · ')}
-          </p>
-        )}
-        <Link
-          to="/entrada/nova"
-          className="mt-3 flex min-h-11 w-full items-center justify-center rounded-xl bg-white font-semibold text-emerald-700 active:scale-[0.99] dark:bg-slate-100"
-        >
-          + Lançar entrada (salário, extra…)
-        </Link>
       </section>
 
-      {toReview > 0 && (
-        <Link to="/banco" className="card mt-4 flex min-h-14 items-center justify-between">
-          <span className="font-medium">🏦 {toReview === 1 ? '1 pagamento' : `${toReview} pagamentos`} do banco para conferir</span>
-          <span className="text-slate-400">›</span>
-        </Link>
+      <nav className="mt-4 grid grid-cols-3 gap-2" aria-label="Atalhos">
+        <Shortcut to="/novo" icon={<IconPlus />} label="Gasto" />
+        <Shortcut to="/entrada/nova" icon={<IconArrowUp />} label="Entrada" />
+        <Shortcut to="/banco" icon={<IconBank />} label="Banco" badge={toReview} />
+      </nav>
+
+      {report && (report.byPerson.length > 1 || report.previousTotalCents > 0) && (
+        <section className="card mt-4">
+          <h2 className="font-semibold">Gastos do mês</h2>
+          {report.byPerson.length > 1 && (
+            <>
+              <div className="mt-3 flex h-2.5 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+                {report.byPerson.map((p, i) => (
+                  <span key={p.userId} className={PERSON_COLORS[i % PERSON_COLORS.length]} style={{ width: `${p.percent}%` }} />
+                ))}
+              </div>
+              <ul className="mt-3 space-y-1.5 text-sm">
+                {report.byPerson.map((p, i) => (
+                  <li key={p.userId} className="flex items-center gap-2">
+                    <span className={`h-2.5 w-2.5 rounded-full ${PERSON_COLORS[i % PERSON_COLORS.length]}`} aria-hidden />
+                    <span className="flex-1">{p.name}</span>
+                    <span className="font-semibold tabular-nums">{formatMoney(p.totalCents)}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {report.previousTotalCents > 0 && (
+            <p className="mt-3 flex justify-between text-sm text-slate-500 dark:text-slate-400">
+              <span>Mês passado inteiro</span>
+              <span className="tabular-nums">{formatMoney(report.previousTotalCents)}</span>
+            </p>
+          )}
+        </section>
       )}
 
       {toPay.length > 0 && (
         <section className="card mt-4">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold">Contas a pagar</h2>
-            <Link to="/contas" className="text-sm font-medium text-emerald-700 dark:text-emerald-400">Ver contas</Link>
+            <Link to="/contas" className="section-link">Ver contas</Link>
           </div>
-          <ul className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
+          <ul className="mt-2 divide-y divide-slate-100 dark:divide-white/5">
             {toPay.slice(0, 3).map((i) => (
               <li key={i.bill.id + i.month} className="flex items-center justify-between gap-3 py-2 text-sm">
                 <span className="min-w-0">
@@ -126,7 +142,7 @@ export default function HomePage() {
         <section className="card mt-4">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold">Principais categorias</h2>
-            <Link to="/relatorios" className="text-sm font-medium text-emerald-700 dark:text-emerald-400">Ver relatório</Link>
+            <Link to="/relatorios" className="section-link">Ver relatório</Link>
           </div>
           <ul className="mt-3 space-y-3">
             {report.byCategory.slice(0, 4).map((c) => (
@@ -150,7 +166,7 @@ export default function HomePage() {
         <section className="mt-4">
           <div className="flex items-center justify-between px-1">
             <h2 className="font-semibold">Entradas do mês</h2>
-            <Link to="/entradas" className="text-sm font-medium text-emerald-700 dark:text-emerald-400">Ver todas</Link>
+            <Link to="/entradas" className="section-link">Ver todas</Link>
           </div>
           <div className="card mt-2 p-1">
             {monthIncomes.slice(0, 3).map((i) => (
@@ -163,7 +179,7 @@ export default function HomePage() {
       <section className="mt-4">
         <div className="flex items-center justify-between px-1">
           <h2 className="font-semibold">Últimos gastos</h2>
-          {latest.length > 0 && <Link to="/historico" className="text-sm font-medium text-emerald-700 dark:text-emerald-400">Ver todos</Link>}
+          {latest.length > 0 && <Link to="/historico" className="section-link">Ver todos</Link>}
         </div>
         {expenses === undefined ? (
           <p className="p-4 text-slate-500">Carregando…</p>
@@ -184,5 +200,19 @@ export default function HomePage() {
         )}
       </section>
     </Layout>
+  );
+}
+
+function Shortcut({ to, icon, label, badge = 0 }: { to: string; icon: ReactNode; label: string; badge?: number }) {
+  return (
+    <Link to={to} className="card relative flex flex-col items-center gap-1.5 p-3 text-sm font-medium active:scale-[0.98]">
+      <span className="tile bg-emerald-50 text-emerald-700 dark:bg-emerald-400/12 dark:text-emerald-300">{icon}</span>
+      {label}
+      {badge > 0 && (
+        <span className="absolute top-2 right-3 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-xs font-bold text-white" aria-label={`${badge} para conferir`}>
+          {badge}
+        </span>
+      )}
+    </Link>
   );
 }

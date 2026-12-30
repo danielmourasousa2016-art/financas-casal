@@ -15,15 +15,15 @@ export function IncomeRow({ income, member, showDate }: Props) {
   return (
     <Link
       to={`/entrada/${income.id}`}
-      className="flex items-center gap-3 rounded-xl px-2 py-3 hover:bg-slate-100 active:bg-slate-100 dark:hover:bg-slate-800 dark:active:bg-slate-800"
+      className="flex items-center gap-3 rounded-2xl px-2.5 py-2.5 hover:bg-slate-50 active:bg-slate-100 dark:hover:bg-white/5 dark:active:bg-white/8"
     >
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xl dark:bg-emerald-950" aria-hidden>
+      <span className="tile bg-emerald-50 dark:bg-emerald-400/12" aria-hidden>
         {kind.icon}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{income.description}</span>
         <span className="block truncate text-sm text-slate-500 dark:text-slate-400">
-          {[kind.label, member?.display_name, showDate].filter(Boolean).join(' · ')}
+          {[showDate, member?.display_name, kind.label].filter(Boolean).join(' · ')}
         </span>
       </span>
       <span className="text-right">

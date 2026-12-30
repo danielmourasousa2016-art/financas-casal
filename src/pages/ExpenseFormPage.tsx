@@ -142,7 +142,7 @@ export default function ExpenseFormPage() {
   return (
     <Layout title={editing ? 'Editar gasto' : 'Novo gasto'} back hideNav>
       <form onSubmit={save} className="space-y-5 pb-24" noValidate>
-        <div className="card">
+        <div className="card py-7">
           <MoneyInput cents={cents} onChange={setCents} autoFocus={!editing && !bank} />
         </div>
 
@@ -199,10 +199,10 @@ export default function ExpenseFormPage() {
                     setPickerOpen(false);
                     setError(null);
                   }}
-                  className={`flex min-h-16 flex-col items-center justify-center rounded-xl border p-1 text-center text-xs font-medium ${
+                  className={`flex min-h-16 flex-col items-center justify-center rounded-2xl border p-1 text-center text-xs font-medium ${
                     c.id === categoryId
                       ? 'border-emerald-600 bg-emerald-50 dark:border-emerald-400 dark:bg-emerald-950'
-                      : 'border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900'
+                      : 'border-slate-200 bg-white dark:border-white/10 dark:bg-[#141c1a]'
                   }`}
                 >
                   <span className="text-xl" aria-hidden>{c.icon}</span>
@@ -250,8 +250,8 @@ export default function ExpenseFormPage() {
           </button>
         )}
 
-        <div className="fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-slate-50/95 p-3 pb-safe dark:border-slate-800 dark:bg-slate-950/95">
-          <div className="mx-auto max-w-xl pb-1">
+        <div className="fixed inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[#f4f6f5] from-70% to-transparent px-4 pt-6 pb-safe dark:from-[#0b1110]">
+          <div className="mx-auto max-w-xl pb-4">
             <button type="submit" className="btn-primary w-full text-lg" disabled={saving}>
               {saving ? 'Salvando…' : editing ? 'Salvar alterações' : 'Salvar gasto'}
             </button>
