@@ -18,7 +18,10 @@ type Fetch = typeof fetch;
 const PLUGGY = 'https://api.pluggy.ai';
 const FIRST_SYNC_DAYS = 7; // primeira busca: última semana
 const OVERLAP_DAYS = 7; // nas próximas, volta alguns dias para pegar lançamentos atrasados
+const START_DATE = '2026-12-18'; // pedido da família: trazer tudo desde este dia...
+const START_DATE_DAYS = 31; // ...enquanto ele for recente (depois, vale só a regra normal)
 const MAX_PAGES = 20;
+const MAX_COMPANIES = 40; // consultas de CNPJ por busca
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -79,16 +82,37 @@ function method(t: PluggyTransaction, text: string): BankMethod {
 /** Nome de quem recebeu, quando o banco informa. */
 export function counterparty(t: PluggyTransaction): string | null {
   // O Nubank manda o nome dentro da descrição: "Transferência enviada pelo Pix|FULANO".
-  const fromDescription = t.description?.includes('|') ? t.description.split('|').slice(1).join(' ') : null;
+  const text = [t.description, t.descriptionRaw].find((d) => d?.includes('|'));
+  const fromDescription = text ? text.split('|').slice(1).join(' ') : null;
   const name =
     t.paymentData?.receiver?.name || t.merchant?.name || t.merchant?.businessName || fromDescription;
   return name?.trim().slice(0, 140) || null;
 }
 
+/** CPF ou CNPJ de quem recebeu, só os números. */
+function receiverDocument(t: PluggyTransaction): string {
+  return t.paymentData?.receiver?.documentNumber?.value?.replace(/\D/g, '') ?? '';
+}
+
+/**
+ * Nome público da empresa pelo CNPJ (dados da Receita, via BrasilAPI).
+ * Só o CNPJ é enviado: nunca o CPF de uma pessoa, o valor ou a data.
+ */
+async function companyName(fetchFn: Fetch, cnpj: string): Promise<string | null> {
+  try {
+    const res = await fetchFn(`https://brasilapi.com.br/api/cnpj/v1/${cnpj}`, { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return null;
+    const company = (await res.json()) as { nome_fantasia?: string | null; razao_social?: string | null };
+    return (company.nome_fantasia?.trim() || company.razao_social?.trim() || '').slice(0, 140) || null;
+  } catch {
+    return null; // Sem o nome, o pagamento entra do mesmo jeito.
+  }
+}
+
 function kind(t: PluggyTransaction, text: string): BankKind {
   const category = t.categoryId ?? '';
   const payer = t.paymentData?.payer?.documentNumber?.value?.replace(/\D/g, '');
-  const receiver = t.paymentData?.receiver?.documentNumber?.value?.replace(/\D/g, '');
+  const receiver = receiverDocument(t);
   if (category.startsWith('04') || category.startsWith('03') || (payer && payer === receiver)) return 'entre_contas';
   if (category === '05100000' || /fatura|cartao de credito/.test(text)) return 'fatura';
   return 'gasto';
@@ -114,6 +138,25 @@ export function toRow(t: PluggyTransaction, bank: string, familyId: string, owne
     kind: kind(t, text),
     bank_category: t.categoryId ?? null,
   };
+}
+
+const BANKS: Record<string, string> = {
+  '001': 'Banco do Brasil', '033': 'Banco Santander', '077': 'Banco Inter', '104': 'Caixa',
+  '237': 'Banco Bradesco', '260': 'Nubank', '290': 'PagBank (PagSeguro)', '323': 'Mercado Pago',
+  '336': 'Banco C6', '341': 'Itaú Unibanco', '380': 'PicPay', '748': 'Sicredi', '756': 'Sicoob',
+};
+
+/**
+ * Nome do banco. Na conexão pessoal o conector se chama sempre "MeuPluggy",
+ * então o banco vem do código no início de transferNumber ("104/0001/12345-6").
+ */
+export function bankName(
+  account: { bankData?: { transferNumber?: string | null } | null },
+  connector?: string | null,
+): string {
+  const code = account.bankData?.transferNumber?.split('/')[0].trim().padStart(3, '0') ?? '';
+  if (BANKS[code]) return BANKS[code];
+  return connector && !/^meu\s?pluggy$/i.test(connector) ? connector : 'Banco';
 }
 
 export function daysBefore(date: string, days: number): string {
@@ -176,23 +219,24 @@ async function run(req: Request, env: Env, fetchFn: Fetch, today: string) {
 
   // 3. Busca os pagamentos das contas (cartão de crédito fica de fora por enquanto).
   const rows: NonNullable<ReturnType<typeof toRow>>[] = [];
+  const documents = new Map<string, string>(); // lançamento -> CPF/CNPJ, só dos que vieram sem nome
   let updatedAt: string | null = null;
   let needsAttention = false;
   for (const itemId of items) {
     // Informativo: se este dado não estiver disponível, a busca continua.
     const item = await pluggy(fetchFn, `/items/${itemId}`, auth).catch(() => null);
-    const bank: string = item?.connector?.name ?? 'Banco';
     if (item?.lastUpdatedAt && (!updatedAt || item.lastUpdatedAt < updatedAt)) updatedAt = item.lastUpdatedAt;
     if (['LOGIN_ERROR', 'OUTDATED', 'WAITING_USER_INPUT'].includes(item?.status)) needsAttention = true;
 
     const accounts = await pluggy(fetchFn, `/accounts?itemId=${itemId}`, auth);
     for (const account of accounts.results ?? []) {
       if (account.type !== 'BANK') continue;
-      const name = (item ? bank : (account.name ?? bank)) as string;
+      const name = bankName(account, item?.connector?.name);
       const [last] = await rest(
         `bank_transactions?select=occurred_on&owner_id=eq.${user.id}&bank=eq.${encodeURIComponent(name.slice(0, 60))}&order=occurred_on.desc&limit=1`,
       );
-      const from = last ? daysBefore(last.occurred_on, OVERLAP_DAYS) : daysBefore(today, FIRST_SYNC_DAYS);
+      const usual = last ? daysBefore(last.occurred_on, OVERLAP_DAYS) : daysBefore(today, FIRST_SYNC_DAYS);
+      const from = START_DATE < usual && START_DATE >= daysBefore(today, START_DATE_DAYS) ? START_DATE : usual;
       let query: string | null = `?accountId=${encodeURIComponent(account.id)}&dateFrom=${from}`;
       for (let page = 0; query; page++) {
         // Melhor avisar do que importar só uma parte sem ninguém saber.
@@ -200,14 +244,30 @@ async function run(req: Request, env: Env, fetchFn: Fetch, today: string) {
         const data: any = await pluggy(fetchFn, `/v2/transactions${query}`, auth);
         for (const t of data.results ?? []) {
           const row = toRow(t, name, profile.family_id, user.id);
-          if (row) rows.push(row);
+          if (!row) continue;
+          rows.push(row);
+          const document = receiverDocument(t);
+          if (!row.counterparty && document) documents.set(row.id, document);
         }
         query = data.next ?? null;
       }
     }
   }
 
-  // 4. Guarda só os que ainda não estão na lista (o ID evita repetir e preserva o que já foi conferido).
+  // 4. Veio só o CNPJ? Procura o nome da empresa (apenas nos pagamentos que ainda não estão na lista).
+  const unnamed = rows.filter((r) => documents.get(r.id)?.length === 14 && r.kind === 'gasto');
+  if (unnamed.length) {
+    const known: { id: string; counterparty: string | null }[] = await rest(
+      `bank_transactions?select=id,counterparty&id=in.(${unnamed.map((r) => r.id).join(',')})`,
+    );
+    const saved = new Map(known.map((k) => [k.id, k.counterparty]));
+    const fresh = unnamed.filter((r) => !saved.has(r.id));
+    const cnpjs = [...new Set(fresh.map((r) => documents.get(r.id)!))].slice(0, MAX_COMPANIES);
+    const names = new Map(await Promise.all(cnpjs.map(async (c) => [c, await companyName(fetchFn, c)] as const)));
+    for (const r of unnamed) r.counterparty = saved.get(r.id) ?? names.get(documents.get(r.id)!) ?? null;
+  }
+
+  // 5. Guarda só os que ainda não estão na lista (o ID evita repetir e preserva o que já foi conferido).
   let added: unknown[] = [];
   if (rows.length) {
     added = await rest('bank_transactions?on_conflict=id&select=id', {
@@ -222,6 +282,7 @@ async function run(req: Request, env: Env, fetchFn: Fetch, today: string) {
     found: rows.length,
     pix: pix.length,
     pixWithName: pix.filter((r) => r.counterparty).length,
+    pixDocumentOnly: pix.filter((r) => !r.counterparty && documents.has(r.id)).length,
     updatedAt,
     needsAttention,
   };

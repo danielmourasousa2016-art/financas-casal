@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { handle, localDate, toRow, type PluggyTransaction } from '../../supabase/functions/pluggy-sync/index';
-import { bankCategory, bankErrorMessage, matchingBill, possibleDuplicate, type BankTransaction } from './bank';
+import { bankName, handle, localDate, toRow, type PluggyTransaction } from '../../supabase/functions/pluggy-sync/index';
+import { bankCategory, bankErrorMessage, bankLabel, matchingBill, possibleDuplicate, type BankTransaction } from './bank';
 import type { BillItem } from './bills';
 import type { Category, Expense } from './types';
 
@@ -74,10 +74,35 @@ describe('função pluggy-sync', () => {
     const s = server();
     const now = new Date('2026-12-30T21:00:00Z');
     const first = await handle(request(), env, s.fn, now);
-    expect(await first.json()).toEqual({ added: 2, found: 2, pix: 2, pixWithName: 1, updatedAt: null, needsAttention: false });
-    expect(s.urls.some((u) => u.includes('dateFrom=2026-12-23'))).toBe(true);
+    expect(await first.json()).toEqual({ added: 2, found: 2, pix: 2, pixWithName: 1, pixDocumentOnly: 0, updatedAt: null, needsAttention: false });
+    expect(s.urls.some((u) => u.includes('dateFrom=2026-12-18'))).toBe(true);
     expect(s.urls.some((u) => u.includes(`accountId=${U(8)}`))).toBe(false);
     expect((await (await handle(request(), env, s.fn, now)).json()).added).toBe(0);
+  });
+  it('passado o primeiro mês, volta a buscar só os últimos dias', async () => {
+    const s = server();
+    await handle(request(), env, s.fn, new Date('2027-03-10T15:00:00Z'));
+    expect(s.urls.some((u) => u.includes('dateFrom=2027-03-03'))).toBe(true);
+  });
+  it('busca o nome da empresa pelo CNPJ e nunca envia CPF', async () => {
+    const s = server();
+    const asked: string[] = [];
+    const to = (n: number, value: string) => ({ ...base, id: U(n), paymentData: { receiver: { documentNumber: { value } } } });
+    const fn = (async (input: unknown, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('brasilapi')) {
+        asked.push(url);
+        return url.endsWith('/11222333000181') ? json({ nome_fantasia: '', razao_social: 'PADARIA BOA LTDA' }) : json({}, 404);
+      }
+      if (url.includes('/v2/transactions'))
+        return json({ results: [to(11, '11.222.333/0001-81'), to(12, '11.222.333/0001-81'), to(13, '111.222.333-44'), to(14, '99.999.999/0001-99')], next: null });
+      return s.fn(input as string, init);
+    }) as unknown as typeof fetch;
+    const result = await (await handle(request(), env, fn)).json();
+    expect(result).toMatchObject({ added: 4, pixWithName: 2, pixDocumentOnly: 2 });
+    expect(s.saved.get(U(12))).toMatchObject({ counterparty: 'PADARIA BOA LTDA' });
+    expect(s.saved.get(U(13))).toMatchObject({ counterparty: null });
+    expect(asked.map((u) => u.split('/').pop()).sort()).toEqual(['11222333000181', '99999999000199']);
   });
   it('recusa outro login sem consultar a Pluggy', async () => {
     const s = server('outra@pessoa.com');
@@ -109,5 +134,20 @@ describe('ajuda para conferir', () => {
     const item = (id: string, amount_cents: number) => ({ bill: { id, amount_cents } }) as BillItem;
     expect(matchingBill(t, [item('a', 90000), item('b', 85000), item('c', 20000)])?.bill.id).toBe('b');
     expect(matchingBill(t, [item('c', 20000)])).toBeUndefined();
+  });
+});
+
+describe('nome do banco', () => {
+  const account = (transferNumber?: string) => ({ bankData: transferNumber ? { transferNumber } : null });
+  it('usa o código do banco, porque o conector pessoal se chama MeuPluggy', () => {
+    expect(bankName(account('104/0001/12345-6'), 'MeuPluggy')).toBe('Caixa');
+    expect(bankName(account('260/0001/12345-6'), 'MeuPluggy')).toBe('Nubank');
+    expect(bankName(account('999/0001/1'), 'MeuPluggy')).toBe('Banco');
+    expect(bankName(account(), 'MeuPluggy')).toBe('Banco');
+    expect(bankName(account(), 'Banco X')).toBe('Banco X');
+  });
+  it('não mostra o nome do conector nos pagamentos já gravados', () => {
+    expect(bankLabel({ bank: 'MeuPluggy' })).toBe('');
+    expect(bankLabel({ bank: 'Caixa' })).toBe('Caixa');
   });
 });
