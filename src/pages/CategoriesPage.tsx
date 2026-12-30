@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Layout } from '../components/Layout';
+import { IconArchive, IconEdit } from '../components/Icons';
 import { useToast } from '../components/Toast';
 import { useFamily } from '../context/AuthContext';
 import { useCategories } from '../lib/hooks';
@@ -47,7 +48,7 @@ export default function CategoriesPage() {
       </form>
 
       <h2 className="mt-6 px-1 font-semibold">Em uso ({active.length})</h2>
-      <div className="card mt-2 divide-y divide-slate-100 p-0 dark:divide-slate-800">
+      <div className="card mt-2 divide-y divide-slate-100 p-0 dark:divide-white/5">
         {active.map((c) => (
           <CategoryItem key={c.id} category={c} editing={editing === c.id} onEdit={() => setEditing(c.id)} onDone={() => setEditing(null)} />
         ))}
@@ -57,7 +58,7 @@ export default function CategoriesPage() {
         <>
           <h2 className="mt-6 px-1 font-semibold">Arquivadas ({archived.length})</h2>
           <p className="px-1 text-sm text-slate-500">Não aparecem no lançamento, mas continuam nos relatórios antigos.</p>
-          <div className="card mt-2 divide-y divide-slate-100 p-0 dark:divide-slate-800">
+          <div className="card mt-2 divide-y divide-slate-100 p-0 dark:divide-white/5">
             {archived.map((c) => (
               <div key={c.id} className="flex min-h-14 items-center gap-3 px-4 py-2 text-slate-500">
                 <span className="text-xl">{c.icon}</span>
@@ -115,17 +116,21 @@ function CategoryItem({ category, editing, onEdit, onDone }: { category: Categor
 
   return (
     <div className="flex min-h-14 items-center gap-3 px-4 py-2">
-      <span className="text-xl">{category.icon}</span>
-      <span className="flex-1">{category.name}</span>
-      <button className="btn-ghost min-h-10 px-3 text-sm" onClick={onEdit}>Renomear</button>
+      <span className="tile" style={{ backgroundColor: `${category.color}1f` }} aria-hidden>{category.icon}</span>
+      <span className="min-w-0 flex-1 font-medium">{category.name}</span>
+      <button className="btn-ghost min-h-11 px-3 text-slate-500 dark:text-slate-400" onClick={onEdit} aria-label={`Renomear ${category.name}`} title="Renomear">
+        <IconEdit width={20} height={20} />
+      </button>
       {!isOutros && (
         <button
-          className="btn-ghost min-h-10 px-3 text-sm text-slate-500"
+          className="btn-ghost -ml-3 min-h-11 px-3 text-slate-500 dark:text-slate-400"
+          aria-label={`Arquivar ${category.name}`}
+          title="Arquivar"
           onClick={() =>
             void updateCategory(category.id, { archived_at: new Date().toISOString() }).then(() => toast(`"${category.name}" arquivada.`, 'info'))
           }
         >
-          Arquivar
+          <IconArchive width={20} height={20} />
         </button>
       )}
     </div>

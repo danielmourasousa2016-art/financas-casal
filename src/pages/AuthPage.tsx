@@ -51,15 +51,17 @@ export default function AuthPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-5 py-10">
-      <div className="mb-8 text-center">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-600 text-2xl font-bold text-white">R$</div>
-        <h1 className="mt-4 text-2xl font-bold">Finanças do Casal</h1>
-        <p className="mt-1 text-slate-600 dark:text-slate-400">Os gastos de vocês dois, juntos e sincronizados.</p>
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col">
+      <div className="hero rounded-b-[2.5rem] px-6 pt-safe text-center text-white">
+        <div className="mx-auto mt-12 flex h-16 w-16 items-center justify-center rounded-3xl bg-white text-2xl font-bold text-emerald-800">R$</div>
+        <h1 className="mt-4 text-3xl font-bold tracking-tight">Finanças do Casal</h1>
+        <p className="mx-auto mt-2 mb-10 max-w-64 text-emerald-50/90">Os gastos de vocês dois, juntos e sincronizados.</p>
       </div>
 
+      <div className="px-5 pt-6 pb-10">
+
       {mode !== 'esqueci' && (
-        <div className="mb-5 grid grid-cols-2 rounded-xl bg-slate-200 p-1 dark:bg-slate-800" role="tablist">
+        <div className="segment mb-5 grid-cols-2" role="tablist">
           {(['entrar', 'criar'] as const).map((m) => (
             <button
               key={m}
@@ -70,7 +72,7 @@ export default function AuthPage() {
                 setMode(m);
                 setError(null);
               }}
-              className={`min-h-11 rounded-lg font-semibold ${mode === m ? 'bg-white shadow dark:bg-slate-950' : 'text-slate-600 dark:text-slate-400'}`}
+              className={mode === m ? 'segment-on' : 'segment-off'}
             >
               {m === 'entrar' ? 'Entrar' : 'Criar conta'}
             </button>
@@ -127,6 +129,7 @@ export default function AuthPage() {
       <p className="mt-8 text-center text-sm text-slate-500 dark:text-slate-400">
         Recebeu um código de convite? Crie sua conta (ou entre) e depois escolha <strong>"Tenho um código"</strong>.
       </p>
+      </div>
     </div>
   );
 }

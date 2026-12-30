@@ -15,10 +15,10 @@ export function ExpenseRow({ expense, category, member, showDate }: Props) {
   return (
     <Link
       to={`/gasto/${expense.id}`}
-      className="flex items-center gap-3 rounded-xl px-2 py-3 hover:bg-slate-100 active:bg-slate-100 dark:hover:bg-slate-800 dark:active:bg-slate-800"
+      className="flex items-center gap-3 rounded-2xl px-2.5 py-2.5 hover:bg-slate-50 active:bg-slate-100 dark:hover:bg-white/5 dark:active:bg-white/8"
     >
       <span
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl"
+        className="tile"
         style={{ backgroundColor: `${category?.color ?? '#94a3b8'}22` }}
         aria-hidden
       >
@@ -27,7 +27,7 @@ export function ExpenseRow({ expense, category, member, showDate }: Props) {
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{expense.description}</span>
         <span className="block truncate text-sm text-slate-500 dark:text-slate-400">
-          {[category?.name ?? 'Sem categoria', member?.display_name, paymentLabel(expense.payment_method), showDate]
+          {[showDate, category?.name ?? 'Sem categoria', member?.display_name, paymentLabel(expense.payment_method)]
             .filter(Boolean)
             .join(' · ')}
         </span>

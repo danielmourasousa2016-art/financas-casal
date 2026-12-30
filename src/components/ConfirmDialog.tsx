@@ -25,7 +25,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel, danger, onCo
         e.preventDefault();
         onCancel();
       }}
-      className="m-auto w-[min(92vw,24rem)] rounded-2xl bg-white p-0 text-slate-900 shadow-xl backdrop:bg-black/50 dark:bg-slate-900 dark:text-slate-100"
+      className="m-auto w-[min(92vw,24rem)] rounded-2xl bg-white p-0 text-slate-900 shadow-xl backdrop:bg-black/50 dark:bg-[#141c1a] dark:text-slate-100"
     >
       <div className="p-5">
         <h2 className="text-lg font-bold">{title}</h2>

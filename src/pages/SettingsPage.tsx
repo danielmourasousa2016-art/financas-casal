@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Layout } from '../components/Layout';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { IconBank, IconChevron, IconPeople, IconTag } from '../components/Icons';
 import { useAuth, useFamily } from '../context/AuthContext';
 import { useFamilyRow, usePendingCount, useSyncState } from '../lib/hooks';
 import { applyTheme, getTheme, type Theme } from '../lib/theme';
@@ -16,36 +17,36 @@ export default function SettingsPage() {
   const [theme, setTheme] = useState<Theme>(getTheme());
   const [confirmExit, setConfirmExit] = useState(false);
 
-  const row = 'flex min-h-14 items-center justify-between px-4 py-3';
+  const row = 'flex min-h-16 items-center gap-3 px-4 py-2';
 
   return (
     <Layout title="Ajustes">
       <div className="card p-0">
         <Link to="/ajustes/categorias" className={row}>
-          <span>🏷️ Categorias</span><span className="text-slate-400">›</span>
+          <RowLabel icon={<IconTag />}>Categorias</RowLabel>
         </Link>
-        <div className="border-t border-slate-100 dark:border-slate-800" />
+        <div className="ml-18 border-t border-slate-100 dark:border-white/5" />
         <Link to="/banco" className={row}>
-          <span>🏦 Pagamentos do banco</span><span className="text-slate-400">›</span>
+          <RowLabel icon={<IconBank />}>Pagamentos do banco</RowLabel>
         </Link>
-        <div className="border-t border-slate-100 dark:border-slate-800" />
+        <div className="ml-18 border-t border-slate-100 dark:border-white/5" />
         <Link to="/ajustes/familia" className={row}>
-          <span>👨‍👩 Família {family ? <span className="text-slate-500">· {family.name}</span> : null}</span><span className="text-slate-400">›</span>
+          <RowLabel icon={<IconPeople />} detail={family?.name}>Família</RowLabel>
         </Link>
       </div>
 
       <div className="card mt-4">
         <h2 className="font-semibold">Aparência</h2>
-        <div className="mt-3 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Tema">
+        <div className="segment mt-3 grid-cols-3" role="radiogroup" aria-label="Tema">
           {(['claro', 'escuro', 'sistema'] as Theme[]).map((t) => (
             <button
               key={t}
               role="radio"
               aria-checked={theme === t}
-              className={theme === t ? 'chip-on justify-center' : 'chip-off justify-center'}
+              className={theme === t ? 'segment-on' : 'segment-off'}
               onClick={() => { setTheme(t); applyTheme(t); }}
             >
-              {t === 'claro' ? '☀️ Claro' : t === 'escuro' ? '🌙 Escuro' : '📱 Sistema'}
+              {t === 'claro' ? 'Claro' : t === 'escuro' ? 'Escuro' : 'Automático'}
             </button>
           ))}
         </div>
@@ -61,8 +62,14 @@ export default function SettingsPage() {
       </div>
 
       <div className="card mt-4 text-sm">
-        <p>Conectado como <strong>{profile.display_name}</strong></p>
-        <p className="text-slate-500">{session?.user.email}</p>
+        <div className="flex items-center gap-3">
+          <span className="tile bg-emerald-700 font-bold text-white dark:bg-emerald-400 dark:text-emerald-950" aria-hidden>{profile.display_name.slice(0, 1).toUpperCase()}</span>
+          <span className="min-w-0">
+            <span className="block text-slate-500 dark:text-slate-400">Conectado como</span>
+            <span className="block text-base font-semibold">{profile.display_name}</span>
+            <span className="block truncate text-slate-500 dark:text-slate-400">{session?.user.email}</span>
+          </span>
+        </div>
         <button className="btn-secondary mt-3 w-full text-red-600 dark:text-red-400" onClick={() => setConfirmExit(true)}>Sair</button>
       </div>
 
@@ -80,5 +87,18 @@ export default function SettingsPage() {
         onCancel={() => setConfirmExit(false)}
       />
     </Layout>
+  );
+}
+
+function RowLabel({ icon, detail, children }: { icon: ReactNode; detail?: string; children: ReactNode }) {
+  return (
+    <>
+      <span className="tile bg-emerald-50 text-emerald-700 dark:bg-emerald-400/12 dark:text-emerald-300">{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium">{children}</span>
+        {detail && <span className="block truncate text-sm text-slate-500 dark:text-slate-400">{detail}</span>}
+      </span>
+      <IconChevron width={18} height={18} className="text-slate-400" />
+    </>
   );
 }

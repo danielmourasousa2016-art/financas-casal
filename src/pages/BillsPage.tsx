@@ -49,7 +49,7 @@ export default function BillsPage() {
     items.length > 0 && (
       <section className="mt-4">
         <h2 className="px-1 font-semibold">{title}</h2>
-        <div className="card mt-2 divide-y divide-slate-100 p-0 dark:divide-slate-800">
+        <div className="card mt-2 divide-y divide-slate-100 p-0 dark:divide-white/5">
           {items.map((i) => (
             <BillRow
               key={i.bill.id + i.month}
@@ -115,7 +115,7 @@ function BillRow({ item, today, category, member, onPay, onUndo }: RowProps) {
     <div className="flex items-center gap-2 px-3 py-2">
       <Link to={`/conta/${bill.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-1" aria-label={`Editar ${bill.description}`}>
         <span
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl"
+          className="tile"
           style={{ backgroundColor: `${category?.color ?? '#94a3b8'}22` }}
           aria-hidden
         >
@@ -137,7 +137,7 @@ function BillRow({ item, today, category, member, onPay, onUndo }: RowProps) {
         </span>
       </Link>
       {open ? (
-        <button type="button" className="btn-primary min-h-11 shrink-0 px-4 text-sm" onClick={onPay}>Paguei</button>
+        <button type="button" className="btn-soft min-h-11 shrink-0 px-4 text-sm" onClick={onPay}>Paguei</button>
       ) : (
         <button type="button" className="btn-ghost min-h-11 shrink-0 px-3 text-sm" onClick={onUndo}>Desfazer</button>
       )}

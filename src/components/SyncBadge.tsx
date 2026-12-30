@@ -1,5 +1,5 @@
 import { usePendingCount, useSyncState } from '../lib/hooks';
-import { IconCloudOff, IconClock } from './Icons';
+import { IconClock, IconCloudCheck, IconCloudOff } from './Icons';
 
 /** Mostra se está offline e quantos lançamentos ainda não foram sincronizados. */
 export function SyncBadge() {
@@ -23,9 +23,11 @@ export function SyncBadge() {
       </span>
     );
   }
+  // Tudo certo: só um sinal discreto. O aviso colorido fica para quando há algo pendente.
+  const label = syncing ? 'Sincronizando' : 'Sincronizado';
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-900 dark:bg-emerald-900/60 dark:text-emerald-100">
-      {syncing ? 'Sincronizando…' : 'Sincronizado'}
+    <span className="px-1 text-slate-400 dark:text-slate-500" role="img" aria-label={label} title={label}>
+      <IconCloudCheck width={20} height={20} className={syncing ? 'animate-pulse' : ''} />
     </span>
   );
 }

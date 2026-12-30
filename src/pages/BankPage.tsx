@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { EmptyState } from '../components/EmptyState';
+import { IconBank } from '../components/Icons';
 import { Layout } from '../components/Layout';
 import { useToast } from '../components/Toast';
 import { useFamily } from '../context/AuthContext';
@@ -75,9 +76,10 @@ export default function BankPage() {
     const duplicate = possibleDuplicate(t, expenses ?? []);
     const bill = t.kind === 'gasto' && !duplicate ? matchingBill(t, open) : undefined;
     return (
-      <li key={t.id} className="p-3">
-        <div className="flex items-start justify-between gap-3">
-          <span className="min-w-0">
+      <li key={t.id} className="p-4">
+        <div className="flex items-center gap-3">
+          <span className="tile bg-slate-100 text-slate-600 dark:bg-white/8 dark:text-slate-300" aria-hidden><IconBank /></span>
+          <span className="min-w-0 flex-1">
             <span className="block truncate font-medium">{bankTitle(t)}</span>
             <span className="block text-sm text-slate-500 dark:text-slate-400">{friendlyDay(t.occurred_on, today)} · {t.bank}</span>
           </span>
@@ -94,10 +96,10 @@ export default function BankPage() {
           </button>
         )}
         <div className="mt-2 grid grid-cols-2 gap-2">
-          <button type="button" className="btn-secondary min-h-11 text-sm" onClick={() => void ignore(t)}>
+          <button type="button" className="btn-ghost min-h-11 text-sm" onClick={() => void ignore(t)}>
             {duplicate ? 'Já lancei' : 'Ignorar'}
           </button>
-          <button type="button" className="btn-primary min-h-11 text-sm" onClick={() => navigate('/novo', { state: { bank: t } })}>
+          <button type="button" className="btn-soft min-h-11 text-sm" onClick={() => navigate('/novo', { state: { bank: t } })}>
             Lançar
           </button>
         </div>
@@ -109,7 +111,7 @@ export default function BankPage() {
     <Layout title="Para conferir" back>
       <div className="card text-sm">
         <p>Pagamentos que saíram da sua conta. Só você vê esta lista. O que você lançar aparece para os dois.</p>
-        <button type="button" className="btn-secondary mt-3 w-full" disabled={syncing} onClick={() => void search()}>
+        <button type="button" className="btn-primary mt-3 w-full" disabled={syncing} onClick={() => void search()}>
           {syncing ? 'Buscando…' : 'Buscar pagamentos agora'}
         </button>
         {message && <p className={`mt-3 ${message.error ? 'text-red-600 dark:text-red-400' : ''}`} role="status">{message.text}</p>}
@@ -122,7 +124,7 @@ export default function BankPage() {
       ) : (
         <>
           {toReview.length > 0 ? (
-            <ul className="card mt-4 divide-y divide-slate-100 p-0 dark:divide-slate-800">{toReview.map(row)}</ul>
+            <ul className="card mt-4 divide-y divide-slate-100 p-0 dark:divide-white/5">{toReview.map(row)}</ul>
           ) : (
             <EmptyState icon="✅" title="Nada para conferir">Quando houver pagamentos novos no banco, eles aparecem aqui.</EmptyState>
           )}
@@ -134,7 +136,7 @@ export default function BankPage() {
               {showOthers && (
                 <>
                   <p className="px-1 text-sm text-slate-500 dark:text-slate-400">Normalmente não são gastos novos, por isso ficam separados.</p>
-                  <ul className="card mt-2 divide-y divide-slate-100 p-0 dark:divide-slate-800">{others.map(row)}</ul>
+                  <ul className="card mt-2 divide-y divide-slate-100 p-0 dark:divide-white/5">{others.map(row)}</ul>
                 </>
               )}
             </section>

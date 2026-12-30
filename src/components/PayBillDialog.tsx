@@ -45,7 +45,7 @@ export function PayBillDialog({ item, members, userId, onClose }: Props) {
         e.preventDefault();
         onClose();
       }}
-      className="m-auto w-[min(94vw,26rem)] rounded-2xl bg-white p-5 text-slate-900 shadow-xl backdrop:bg-black/50 dark:bg-slate-900 dark:text-slate-100"
+      className="m-auto w-[min(94vw,26rem)] rounded-2xl bg-white p-5 text-slate-900 shadow-xl backdrop:bg-black/50 dark:bg-[#141c1a] dark:text-slate-100"
     >
       <h2 className="text-lg font-bold">Pagar {bill.description}</h2>
       <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Confira o valor. Ele será lançado nos gastos.</p>

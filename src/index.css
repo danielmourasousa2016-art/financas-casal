@@ -12,24 +12,29 @@ html {
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+  @apply bg-[#f4f6f5] text-slate-900 antialiased dark:bg-[#0b1110] dark:text-slate-100;
   overscroll-behavior-y: none;
 }
 
 @utility card {
-  @apply rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800;
+  @apply rounded-3xl bg-white p-4 shadow-[0_1px_2px_rgb(15_40_30/0.05),0_8px_24px_-12px_rgb(15_40_30/0.12)] dark:bg-[#141c1a] dark:shadow-none dark:ring-1 dark:ring-white/5;
 }
 
 @utility btn {
-  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-base font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-4 text-base font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 @utility btn-primary {
-  @apply btn bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950 dark:hover:bg-emerald-400;
+  @apply btn bg-emerald-700 text-white hover:bg-emerald-800 dark:bg-emerald-400 dark:text-emerald-950 dark:hover:bg-emerald-300;
 }
 
 @utility btn-secondary {
-  @apply btn bg-slate-100 text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700;
+  @apply btn bg-slate-100 text-slate-800 hover:bg-slate-200 dark:bg-white/8 dark:text-slate-100 dark:hover:bg-white/12;
+}
+
+/* Ação repetida em listas: visível, sem competir com o botão principal. */
+@utility btn-soft {
+  @apply btn bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-400/12 dark:text-emerald-300 dark:hover:bg-emerald-400/20;
 }
 
 @utility btn-danger {
@@ -37,27 +42,27 @@ body {
 }
 
 @utility btn-ghost {
-  @apply btn bg-transparent text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800;
+  @apply btn bg-transparent text-slate-700 hover:bg-slate-200/60 dark:text-slate-200 dark:hover:bg-white/8;
 }
 
 @utility input {
-  @apply min-h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100;
+  @apply min-h-12 w-full rounded-2xl border border-slate-200 bg-white px-4 text-base text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 focus:outline-none dark:border-white/10 dark:bg-[#141c1a] dark:text-slate-100;
 }
 
 @utility label {
-  @apply mb-1 block text-sm font-medium text-slate-600 dark:text-slate-300;
+  @apply mb-2 block text-sm font-medium text-slate-600 dark:text-slate-300;
 }
 
 @utility chip {
-  @apply inline-flex min-h-10 items-center gap-1 rounded-full border px-3 text-sm font-medium transition active:scale-95;
+  @apply inline-flex min-h-10 items-center gap-1 rounded-full border px-4 text-sm font-medium transition active:scale-95;
 }
 
 @utility chip-off {
-  @apply chip border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200;
+  @apply chip border-slate-200 bg-white text-slate-700 dark:border-white/10 dark:bg-[#141c1a] dark:text-slate-200;
 }
 
 @utility chip-on {
-  @apply chip border-emerald-600 bg-emerald-600 text-white dark:border-emerald-400 dark:bg-emerald-500 dark:text-slate-950;
+  @apply chip border-emerald-700 bg-emerald-700 text-white dark:border-emerald-400 dark:bg-emerald-400 dark:text-emerald-950;
 }
 
 @utility error-box {
@@ -68,6 +73,33 @@ body {
   @apply rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900 ring-1 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-100 dark:ring-emerald-900;
 }
 
+
+/* Fundo verde do saldo e da tela de entrada. */
+@utility hero {
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgb(52 211 153 / 0.38), transparent 60%),
+    linear-gradient(160deg, #065f46, #053b2e);
+}
+
+/* Quadradinho com o ícone, usado em todas as listas. */
+@utility tile {
+  @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-xl;
+}
+
+/* Controle de opções lado a lado (tema, entrar/criar conta). */
+@utility segment {
+  @apply grid gap-1 rounded-2xl bg-slate-200/70 p-1 dark:bg-white/6;
+}
+@utility segment-on {
+  @apply min-h-11 rounded-xl bg-white text-sm font-semibold shadow-sm dark:bg-white/15;
+}
+@utility segment-off {
+  @apply min-h-11 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-400;
+}
+
+@utility section-link {
+  @apply -my-2 inline-flex min-h-10 items-center text-sm font-semibold text-emerald-700 dark:text-emerald-400;
+}
 
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
