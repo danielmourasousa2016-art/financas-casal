@@ -25,6 +25,10 @@ export default function SettingsPage() {
           <span>🏷️ Categorias</span><span className="text-slate-400">›</span>
         </Link>
         <div className="border-t border-slate-100 dark:border-slate-800" />
+        <Link to="/banco" className={row}>
+          <span>🏦 Pagamentos do banco</span><span className="text-slate-400">›</span>
+        </Link>
+        <div className="border-t border-slate-100 dark:border-slate-800" />
         <Link to="/ajustes/familia" className={row}>
           <span>👨‍👩 Família {family ? <span className="text-slate-500">· {family.name}</span> : null}</span><span className="text-slate-400">›</span>
         </Link>

@@ -10,6 +10,7 @@ import { IconTrash } from '../components/Icons';
 import { useFamily } from '../context/AuthContext';
 import { db } from '../lib/db';
 import { useCategories, useMembers, useRules } from '../lib/hooks';
+import { bankCategory, bankPayment, setBankStatus, type BankTransaction } from '../lib/bank';
 import { suggestCategory } from '../lib/categorize/categorizer';
 import { createExpense, deleteExpense, learnCategory, updateExpense } from '../lib/repo';
 import { todayISO } from '../lib/dates';
@@ -31,11 +32,14 @@ export default function ExpenseFormPage() {
   const members = useMembers(familyId);
   const existing = useLiveQuery(async () => (id ? (await db.expenses.get(id)) ?? null : null), [id]);
 
-  const [cents, setCents] = useState(0);
-  const [description, setDescription] = useState('');
-  const [spentOn, setSpentOn] = useState(todayISO());
+  /** Pagamento que veio do banco: preenche valor, data e forma de pagamento. */
+  const bank = editing ? undefined : (location.state as { bank?: BankTransaction } | null)?.bank;
+
+  const [cents, setCents] = useState(bank?.amount_cents ?? 0);
+  const [description, setDescription] = useState(bank?.counterparty ?? '');
+  const [spentOn, setSpentOn] = useState(bank?.occurred_on ?? todayISO());
   const [spentBy, setSpentBy] = useState(userId);
-  const [payment, setPayment] = useState<PaymentMethod | null>(null);
+  const [payment, setPayment] = useState<PaymentMethod | null>(bank ? bankPayment(bank) : null);
   /** Categoria escolhida com um toque (null = usar a sugestão automática). */
   const [chosenCategory, setChosenCategory] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -62,10 +66,13 @@ export default function ExpenseFormPage() {
     setChosenCategory(existing.category_id);
   }, [editing, existing, navigate, toast]);
 
-  const suggestion = useMemo(
-    () => (description.trim() ? suggestCategory(description, { categories: allCategories, rules }) : null),
-    [description, allCategories, rules],
-  );
+  const suggestion = useMemo(() => {
+    const own = description.trim() ? suggestCategory(description, { categories: allCategories, rules }) : null;
+    if (own && !own.needsUserChoice) return own;
+    // Sem correspondência pela descrição: usa a categoria que o banco informou, se houver.
+    const hint = bank && bankCategory(bank, allCategories);
+    return hint ? { categoryId: hint.id, source: 'dicionario' as const, confidence: 0.5, needsUserChoice: false } : own;
+  }, [description, allCategories, rules, bank]);
   const categoryId = chosenCategory ?? suggestion?.categoryId ?? null;
   const category = allCategories.find((c) => c.id === categoryId);
   const mustChoose = !chosenCategory && suggestion?.needsUserChoice === true;
@@ -111,7 +118,9 @@ export default function ExpenseFormPage() {
         category_source: source,
       };
       if (editing && id) await updateExpense(id, input);
-      else await createExpense(familyId, userId, input);
+      else await createExpense(familyId, userId, input, bank?.id);
+      // Se falhar, a lista do banco ainda esconde o item, porque o gasto tem o mesmo ID.
+      if (bank) await setBankStatus(bank.id, 'lancado').catch(() => undefined);
       if (corrected || suggestion?.needsUserChoice) await learnCategory(familyId, description, categoryId);
       toast(editing ? 'Gasto atualizado.' : `Gasto de ${formatMoney(cents)} salvo.`);
       goBack();
@@ -134,7 +143,7 @@ export default function ExpenseFormPage() {
     <Layout title={editing ? 'Editar gasto' : 'Novo gasto'} back hideNav>
       <form onSubmit={save} className="space-y-5 pb-24" noValidate>
         <div className="card">
-          <MoneyInput cents={cents} onChange={setCents} autoFocus={!editing} />
+          <MoneyInput cents={cents} onChange={setCents} autoFocus={!editing && !bank} />
         </div>
 
         <div>

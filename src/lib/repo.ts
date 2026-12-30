@@ -20,10 +20,10 @@ export interface ExpenseInput {
   category_source: CategorySource;
 }
 
-export async function createExpense(familyId: string, userId: string, input: ExpenseInput): Promise<Expense> {
+export async function createExpense(familyId: string, userId: string, input: ExpenseInput, id = uuid()): Promise<Expense> {
   const now = new Date().toISOString();
   const expense: Expense = {
-    id: uuid(),
+    id,
     family_id: familyId,
     ...input,
     description: input.description.trim(),
