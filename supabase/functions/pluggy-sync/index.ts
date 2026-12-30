@@ -117,8 +117,8 @@ export function toRow(t: PluggyTransaction, bank: string, familyId: string, owne
 }
 
 const BANKS: Record<string, string> = {
-  '001': 'Banco do Brasil', '033': 'Banco Santander', '077': 'Banco Inter', '104': 'Caixa Econômica Federal',
-  '237': 'Banco Bradesco', '260': 'Nubank (Nu Pagamentos)', '290': 'PagBank (PagSeguro)', '323': 'Mercado Pago',
+  '001': 'Banco do Brasil', '033': 'Banco Santander', '077': 'Banco Inter', '104': 'Caixa',
+  '237': 'Banco Bradesco', '260': 'Nubank', '290': 'PagBank (PagSeguro)', '323': 'Mercado Pago',
   '336': 'Banco C6', '341': 'Itaú Unibanco', '380': 'PicPay', '748': 'Sicredi', '756': 'Sicoob',
 };
 

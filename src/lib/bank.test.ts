@@ -115,8 +115,8 @@ describe('ajuda para conferir', () => {
 describe('nome do banco', () => {
   const account = (transferNumber?: string) => ({ bankData: transferNumber ? { transferNumber } : null });
   it('usa o código do banco, porque o conector pessoal se chama MeuPluggy', () => {
-    expect(bankName(account('104/0001/12345-6'), 'MeuPluggy')).toBe('Caixa Econômica Federal');
-    expect(bankName(account('260/0001/12345-6'), 'MeuPluggy')).toBe('Nubank (Nu Pagamentos)');
+    expect(bankName(account('104/0001/12345-6'), 'MeuPluggy')).toBe('Caixa');
+    expect(bankName(account('260/0001/12345-6'), 'MeuPluggy')).toBe('Nubank');
     expect(bankName(account('999/0001/1'), 'MeuPluggy')).toBe('Banco');
     expect(bankName(account(), 'MeuPluggy')).toBe('Banco');
     expect(bankName(account(), 'Banco X')).toBe('Banco X');
