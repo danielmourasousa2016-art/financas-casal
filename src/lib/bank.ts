@@ -81,6 +81,11 @@ export function bankTitle(t: BankTransaction): string {
   return t.counterparty ?? { pix: 'Pix', debito: 'Compra no débito', boleto: 'Boleto', transferencia: 'Transferência', outro: t.description }[t.method];
 }
 
+/** As primeiras buscas gravaram o nome do conector no lugar do banco: nesse caso, não mostra nada. */
+export function bankLabel(t: Pick<BankTransaction, 'bank'>): string {
+  return /^(meu\s?pluggy|banco)$/i.test(t.bank) ? '' : t.bank;
+}
+
 export function bankPayment(t: BankTransaction): PaymentMethod | null {
   return t.method === 'pix' ? 'pix' : t.method === 'debito' ? 'debito' : null;
 }

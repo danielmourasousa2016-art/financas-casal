@@ -116,6 +116,25 @@ export function toRow(t: PluggyTransaction, bank: string, familyId: string, owne
   };
 }
 
+const BANKS: Record<string, string> = {
+  '001': 'Banco do Brasil', '033': 'Santander', '077': 'Inter', '104': 'Caixa', '237': 'Bradesco',
+  '260': 'Nubank', '290': 'PagBank', '323': 'Mercado Pago', '336': 'C6 Bank', '341': 'Itaú',
+  '380': 'PicPay', '748': 'Sicredi', '756': 'Sicoob',
+};
+
+/**
+ * Nome do banco. Na conexão pessoal o conector se chama sempre "MeuPluggy",
+ * então o banco vem do código no início de transferNumber ("104/0001/12345-6").
+ */
+export function bankName(
+  account: { bankData?: { transferNumber?: string | null } | null },
+  connector?: string | null,
+): string {
+  const code = account.bankData?.transferNumber?.split('/')[0].trim().padStart(3, '0') ?? '';
+  if (BANKS[code]) return BANKS[code];
+  return connector && !/^meu\s?pluggy$/i.test(connector) ? connector : 'Banco';
+}
+
 export function daysBefore(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
 }
@@ -181,14 +200,13 @@ async function run(req: Request, env: Env, fetchFn: Fetch, today: string) {
   for (const itemId of items) {
     // Informativo: se este dado não estiver disponível, a busca continua.
     const item = await pluggy(fetchFn, `/items/${itemId}`, auth).catch(() => null);
-    const bank: string = item?.connector?.name ?? 'Banco';
     if (item?.lastUpdatedAt && (!updatedAt || item.lastUpdatedAt < updatedAt)) updatedAt = item.lastUpdatedAt;
     if (['LOGIN_ERROR', 'OUTDATED', 'WAITING_USER_INPUT'].includes(item?.status)) needsAttention = true;
 
     const accounts = await pluggy(fetchFn, `/accounts?itemId=${itemId}`, auth);
     for (const account of accounts.results ?? []) {
       if (account.type !== 'BANK') continue;
-      const name = (item ? bank : (account.name ?? bank)) as string;
+      const name = bankName(account, item?.connector?.name);
       const [last] = await rest(
         `bank_transactions?select=occurred_on&owner_id=eq.${user.id}&bank=eq.${encodeURIComponent(name.slice(0, 60))}&order=occurred_on.desc&limit=1`,
       );

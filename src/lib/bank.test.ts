@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { handle, localDate, toRow, type PluggyTransaction } from '../../supabase/functions/pluggy-sync/index';
-import { bankCategory, bankErrorMessage, matchingBill, possibleDuplicate, type BankTransaction } from './bank';
+import { bankName, handle, localDate, toRow, type PluggyTransaction } from '../../supabase/functions/pluggy-sync/index';
+import { bankCategory, bankErrorMessage, bankLabel, matchingBill, possibleDuplicate, type BankTransaction } from './bank';
 import type { BillItem } from './bills';
 import type { Category, Expense } from './types';
 
@@ -109,5 +109,20 @@ describe('ajuda para conferir', () => {
     const item = (id: string, amount_cents: number) => ({ bill: { id, amount_cents } }) as BillItem;
     expect(matchingBill(t, [item('a', 90000), item('b', 85000), item('c', 20000)])?.bill.id).toBe('b');
     expect(matchingBill(t, [item('c', 20000)])).toBeUndefined();
+  });
+});
+
+describe('nome do banco', () => {
+  const account = (transferNumber?: string) => ({ bankData: transferNumber ? { transferNumber } : null });
+  it('usa o código do banco, porque o conector pessoal se chama MeuPluggy', () => {
+    expect(bankName(account('104/0001/12345-6'), 'MeuPluggy')).toBe('Caixa');
+    expect(bankName(account('260/0001/12345-6'), 'MeuPluggy')).toBe('Nubank');
+    expect(bankName(account('999/0001/1'), 'MeuPluggy')).toBe('Banco');
+    expect(bankName(account(), 'MeuPluggy')).toBe('Banco');
+    expect(bankName(account(), 'Banco X')).toBe('Banco X');
+  });
+  it('não mostra o nome do conector nos pagamentos já gravados', () => {
+    expect(bankLabel({ bank: 'MeuPluggy' })).toBe('');
+    expect(bankLabel({ bank: 'Caixa' })).toBe('Caixa');
   });
 });

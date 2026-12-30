@@ -5,7 +5,7 @@ import { IconBank } from '../components/Icons';
 import { Layout } from '../components/Layout';
 import { useToast } from '../components/Toast';
 import { useFamily } from '../context/AuthContext';
-import { bankTitle, matchingBill, possibleDuplicate, setBankStatus, type BankTransaction } from '../lib/bank';
+import { bankLabel, bankTitle, matchingBill, possibleDuplicate, setBankStatus, type BankTransaction } from '../lib/bank';
 import { openBills } from '../lib/bills';
 import { friendlyDay, todayISO } from '../lib/dates';
 import { formatMoney } from '../lib/format';
@@ -81,7 +81,7 @@ export default function BankPage() {
           <span className="tile bg-slate-100 text-slate-600 dark:bg-white/8 dark:text-slate-300" aria-hidden><IconBank /></span>
           <span className="min-w-0 flex-1">
             <span className="block truncate font-medium">{bankTitle(t)}</span>
-            <span className="block text-sm text-slate-500 dark:text-slate-400">{friendlyDay(t.occurred_on, today)} · {t.bank}</span>
+            <span className="block text-sm text-slate-500 dark:text-slate-400">{[friendlyDay(t.occurred_on, today), bankLabel(t)].filter(Boolean).join(' · ')}</span>
           </span>
           <span className="shrink-0 font-semibold tabular-nums">{formatMoney(t.amount_cents)}</span>
         </div>
