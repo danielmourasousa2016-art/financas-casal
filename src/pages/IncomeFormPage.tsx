@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Layout } from '../components/Layout';
+import { Glyph } from '../components/CategoryIcon';
 import { MoneyInput } from '../components/MoneyInput';
 import { DateField } from '../components/DateField';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -97,7 +98,7 @@ export default function IncomeFormPage() {
           <div className="flex flex-wrap gap-2">
             {INCOME_KINDS.map((k) => (
               <button key={k.value} type="button" className={kind === k.value ? 'chip-on' : 'chip-off'} onClick={() => setKind(k.value)}>
-                <span aria-hidden>{k.icon}</span> {k.label}
+                <Glyph emoji={k.icon} size={18} /> {k.label}
               </button>
             ))}
           </div>

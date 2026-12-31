@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { EmptyState } from '../components/EmptyState';
 import { IconClock } from '../components/Icons';
 import { Layout } from '../components/Layout';
+import { CategoryTile } from '../components/CategoryIcon';
 import { MonthForecast } from '../components/MonthForecast';
 import { PayBillDialog } from '../components/PayBillDialog';
 import { useToast } from '../components/Toast';
@@ -114,13 +115,7 @@ function BillRow({ item, today, category, member, onPay, onUndo }: RowProps) {
   return (
     <div className="flex items-center gap-2 px-3 py-2">
       <Link to={`/conta/${bill.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-1" aria-label={`Editar ${bill.description}`}>
-        <span
-          className="tile"
-          style={{ backgroundColor: `${category?.color ?? '#94a3b8'}22` }}
-          aria-hidden
-        >
-          {category?.icon ?? '🏷️'}
-        </span>
+        <CategoryTile category={category} />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{bill.description}</span>
           <span className={`block font-semibold tabular-nums ${status === 'pulada' ? 'text-slate-400 line-through' : ''}`}>

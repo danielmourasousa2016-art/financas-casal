@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { IconTrash } from '../components/Icons';
 import { Layout } from '../components/Layout';
+import { CategoryIcon } from '../components/CategoryIcon';
 import { MoneyInput } from '../components/MoneyInput';
 import { useToast } from '../components/Toast';
 import { useFamily } from '../context/AuthContext';
@@ -159,7 +160,7 @@ export default function BillFormPage() {
           <div className="flex flex-wrap gap-2">
             {options.map((c) => (
               <button key={c.id} type="button" className={c.id === categoryId ? 'chip-on' : 'chip-off'} onClick={() => setChosenCategory(c.id)}>
-                <span aria-hidden>{c.icon}</span> {c.name}
+                <CategoryIcon category={c} plain={c.id === categoryId} /> {c.name}
               </button>
             ))}
           </div>
