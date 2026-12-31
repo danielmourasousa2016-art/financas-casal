@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CATEGORY_ICONS, resolveIcon, suggestIcon } from './categoryIcons';
+import { DRAWINGS } from '../components/CategoryIcon';
+import { CATEGORY_ICONS, resolveIcon, searchIcons, suggestIcon } from './categoryIcons';
 
 describe('desenho da categoria', () => {
   it.each([
@@ -37,8 +38,34 @@ describe('desenho da categoria', () => {
   });
 
   it('compara palavras inteiras', () => {
-    expect(suggestIcon('Casamento')).toBe('🎂');
+    expect(suggestIcon('Casamento')).toBe('🥳');
     expect(suggestIcon('Barco')).toBeNull();
+  });
+
+  it.each([
+    ['Conta de luz', '🔆'],
+    ['Casa de praia', '🏖️'],
+    ['Loja de roupas', '👚'],
+    ['Plano de saúde', '💊'],
+    ['Farmácia', '💉'],
+    ['Cartões', '💳'],
+    ['Ração do cachorro', '🦴'],
+    ['Pais', '👨‍👩‍👧'],
+    ['Gás', '🔥'],
+  ])('sugere pelo nome: %s', (name, expected) => {
+    expect(suggestIcon(name)).toBe(expected);
+  });
+
+  it('busca sem acento, pelo começo da palavra', () => {
+    const found = (q: string) => searchIcons(q).flatMap((g) => g.icons.map((i) => i.label));
+    expect(found('onib')).toEqual(['Ônibus']);
+    expect(found('Dízimo')).toEqual(['Dízimo e oferta']);
+    expect(found('zzz')).toEqual([]);
+    expect(found('')).toHaveLength(CATEGORY_ICONS.length);
+  });
+
+  it('tem um desenho para cada item', () => {
+    expect(CATEGORY_ICONS.filter((o) => !DRAWINGS[o.emoji])).toEqual([]);
   });
 
   it('não repete desenho na lista', () => {
