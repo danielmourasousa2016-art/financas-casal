@@ -112,3 +112,18 @@ body {
 .tabular-nums {
   white-space: nowrap;
 }
+
+/* Cor da categoria (--cat), clareada no modo escuro para o desenho não sumir. */
+@utility cat-color {
+  color: var(--cat);
+  @variant dark {
+    color: color-mix(in oklab, var(--cat) 62%, white);
+  }
+}
+
+@utility cat-tile {
+  background-color: color-mix(in srgb, var(--cat) 13%, transparent);
+  @variant dark {
+    background-color: color-mix(in srgb, var(--cat) 24%, transparent);
+  }
+}

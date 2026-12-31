@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Layout } from '../components/Layout';
+import { CategoryIcon } from '../components/CategoryIcon';
 import { EmptyState } from '../components/EmptyState';
 import { IconArrowDown, IconArrowUp, IconBank, IconPlus } from '../components/Icons';
 import { MonthForecast } from '../components/MonthForecast';
@@ -148,7 +149,7 @@ export default function HomePage() {
             {report.byCategory.slice(0, 4).map((c) => (
               <li key={c.categoryId}>
                 <div className="flex items-center justify-between text-sm">
-                  <span className="font-medium">{catById(c.categoryId)?.icon} {c.name}</span>
+                  <span className="flex items-center gap-2 font-medium"><CategoryIcon category={catById(c.categoryId)} /> {c.name}</span>
                   <span className="tabular-nums">
                     {formatMoney(c.totalCents)} <span className="text-slate-500">· {formatPercent(c.percent, 0)}</span>
                   </span>

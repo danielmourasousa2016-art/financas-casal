@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { formatMoney } from '../lib/format';
 import { paymentLabel, type Category, type Expense, type Profile } from '../lib/types';
+import { CategoryTile } from './CategoryIcon';
 import { IconClock } from './Icons';
 
 interface Props {
@@ -17,13 +18,7 @@ export function ExpenseRow({ expense, category, member, showDate }: Props) {
       to={`/gasto/${expense.id}`}
       className="flex items-center gap-3 rounded-2xl px-2.5 py-2.5 hover:bg-slate-50 active:bg-slate-100 dark:hover:bg-white/5 dark:active:bg-white/8"
     >
-      <span
-        className="tile"
-        style={{ backgroundColor: `${category?.color ?? '#94a3b8'}22` }}
-        aria-hidden
-      >
-        {category?.icon ?? '🏷️'}
-      </span>
+      <CategoryTile category={category} />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{expense.description}</span>
         <span className="block truncate text-sm text-slate-500 dark:text-slate-400">

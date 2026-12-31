@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Layout } from '../components/Layout';
+import { CategoryIcon } from '../components/CategoryIcon';
 import { MoneyInput } from '../components/MoneyInput';
 import { DateField } from '../components/DateField';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -167,7 +168,7 @@ export default function ExpenseFormPage() {
           <div className="flex items-center gap-2">
             {category ? (
               <span className="chip-on min-h-11 text-base" aria-live="polite">
-                <span aria-hidden>{category.icon}</span> {category.name}
+                <CategoryIcon category={category} plain /> {category.name}
               </span>
             ) : (
               <span className="text-slate-500">Digite a descrição para sugerir</span>
@@ -199,13 +200,13 @@ export default function ExpenseFormPage() {
                     setPickerOpen(false);
                     setError(null);
                   }}
-                  className={`flex min-h-16 flex-col items-center justify-center rounded-2xl border p-1 text-center text-xs font-medium ${
+                  className={`flex min-h-18 flex-col items-center justify-center gap-1.5 rounded-2xl border p-1 text-center text-xs font-medium ${
                     c.id === categoryId
                       ? 'border-emerald-600 bg-emerald-50 dark:border-emerald-400 dark:bg-emerald-950'
                       : 'border-slate-200 bg-white dark:border-white/10 dark:bg-[#141c1a]'
                   }`}
                 >
-                  <span className="text-xl" aria-hidden>{c.icon}</span>
+                  <CategoryIcon category={c} size={26} />
                   {c.name}
                 </button>
               ))}

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Layout } from '../components/Layout';
+import { CategoryIcon } from '../components/CategoryIcon';
 import { EmptyState } from '../components/EmptyState';
 import { Filters, type FilterValue } from '../components/Filters';
 import { IconShare } from '../components/Icons';
@@ -154,7 +155,8 @@ export default function ReportsPage() {
                   <tr key={c.categoryId} className="border-t border-slate-100 dark:border-slate-800">
                     <td className="py-2">
                       <span className="mr-2 inline-block h-3 w-3 rounded-full align-middle" style={{ backgroundColor: c.color }} />
-                      {catById(c.categoryId)?.icon} {c.name}
+                      <span className="mr-1.5 inline-block align-middle"><CategoryIcon category={catById(c.categoryId)} /></span>
+                      {c.name}
                     </td>
                     <td className="py-2 text-right tabular-nums whitespace-nowrap pl-2">{formatMoney(c.totalCents)}</td>
                     <td className="py-2 text-right tabular-nums whitespace-nowrap pl-2">{formatPercent(c.percent)}</td>

@@ -1,3 +1,4 @@
+import { resolveIcon } from '../lib/categoryIcons';
 import { PERIOD_LABELS, type DateRange, type PeriodKind } from '../lib/dates';
 import type { Category, Profile } from '../lib/types';
 
@@ -54,7 +55,7 @@ export function Filters({ value, onChange, members, categories, periods = ['este
         <select id="filtro-categoria" className="input truncate" value={value.category} onChange={(e) => set({ category: e.target.value })}>
           <option value="">Todas</option>
           {categories.map((c) => (
-            <option key={c.id} value={c.id}>{c.icon} {c.name}{c.archived_at ? ' (arquivada)' : ''}</option>
+            <option key={c.id} value={c.id}>{resolveIcon(c)} {c.name}{c.archived_at ? ' (arquivada)' : ''}</option>
           ))}
         </select>
         </div>
